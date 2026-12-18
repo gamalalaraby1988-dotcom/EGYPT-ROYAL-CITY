@@ -2,7 +2,6 @@
 """Read GLB JSON metadata without importing or extracting its embedded assets."""
 import json
 import struct
-import sys
 from pathlib import Path
 
 path = Path("assets/models/city/downtown_district.glb")
@@ -26,7 +25,14 @@ with path.open("rb") as f:
 
 nodes = document.get("nodes", [])
 meshes = document.get("meshes", [])
-terms = ("road", "street", "asphalt", "highway", "lane", "sidewalk", "curb", "pavement", "roadway")
+# Match actual road-surface/sidewalk/marking/light mesh labels only.
+# Do not use generic 'street'/'road' terms: the asset prefixes every city mesh
+# with 'Streets (tile layer)', including trees, cars and street furniture.
+road_terms = (
+    "asphalt", "kerb", "curb", "paving slabs", "road markings",
+    "road marking", "lane marking", "sidewalk", "pavement",
+    "tactile paving", "street light lens", "streetlight",
+)
 matches = []
 
 def walk(index, prefix=""):
@@ -38,7 +44,9 @@ def walk(index, prefix=""):
         mesh_name = meshes[mesh_index].get("name", f"mesh_{mesh_index}")
         line = f"{current} -> {mesh_name}"
         print("MESH_NODE:", line)
-        if any(term in mesh_name.lower() for term in terms):
+        # Mesh names repeat the collection label; strip it before classification.
+        label = mesh_name.lower().split(" - ")[-1].strip()
+        if any(term in label for term in road_terms):
             matches.append(line)
             print("ROAD_CANDIDATE:", line)
     for child in node.get("children", []):
