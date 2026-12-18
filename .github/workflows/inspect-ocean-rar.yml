@@ -1,0 +1,39 @@
+name: Inspect Ocean RAR
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "assets/models/sea/OCEAN.rar"
+      - ".github/workflows/inspect-ocean-rar.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-ocean-rar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository with LFS
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install archive inspector
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y 7zip
+
+      - name: Inspect RAR contents without extracting
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="assets/models/sea/OCEAN.rar"
+          test -f "$ARCHIVE"
+          echo "ARCHIVE: $ARCHIVE"
+          echo "SIZE_BYTES: $(stat -c %s "$ARCHIVE")"
+          7zz l -slt "$ARCHIVE" | tee ocean-rar-listing.txt
+          echo "RAR_LISTING: PASS"
+          echo "WATER_RELATED_FILES:"
+          grep -Ei 'Path = .*\.(blend|fbx|obj|glb|gltf|png|jpg|jpeg|tga|exr|hdr|dds|tif|tiff)$' ocean-rar-listing.txt || true
