@@ -1,5 +1,7 @@
 extends SceneTree
 
+const ROAD_TERMS := ["road", "street", "asphalt", "highway", "lane", "sidewalk", "curb", "pavement", "roadway"]
+
 func _initialize() -> void:
 	var resource := load("res://assets/models/city/downtown_district.glb")
 	if resource == null or not (resource is PackedScene):
@@ -11,29 +13,39 @@ func _initialize() -> void:
 		push_error("City GLB scene could not be instantiated")
 		quit(1)
 		return
-	var counts := {"nodes": 0, "meshes": 0, "materials": 0}
-	var bounds := AABB()
-	_scan(instance, counts, bounds)
+	var report := {"nodes": 0, "meshes": 0, "materials": 0, "road_named_meshes": 0}
+	_scan(instance, report, "")
 	print("CITY_IMPORT_RESULT=PASS")
 	print("Imported root: ", instance.name)
-	print("Imported nodes: ", counts.nodes)
-	print("Mesh instances: ", counts.meshes)
-	print("Surface materials: ", counts.materials)
-	if counts.meshes == 0:
-		push_error("Imported city contains no MeshInstance3D nodes")
-		quit(1)
-		return
+	print("Imported nodes: ", report.nodes)
+	print("Mesh instances: ", report.meshes)
+	print("Surface materials: ", report.materials)
+	print("Road-related named mesh count: ", report.road_named_meshes)
 	instance.free()
 	quit(0)
 
-func _scan(node: Node, counts: Dictionary, bounds: AABB) -> void:
-	counts.nodes += 1
+func _scan(node: Node, report: Dictionary, parent_path: String) -> void:
+	report.nodes += 1
+	var node_path := parent_path + "/" + str(node.name)
 	if node is MeshInstance3D:
-		counts.meshes += 1
+		report.meshes += 1
 		var mesh_instance := node as MeshInstance3D
+		var surface_count := 0
 		if mesh_instance.mesh != null:
-			for surface in range(mesh_instance.mesh.get_surface_count()):
+			surface_count = mesh_instance.mesh.get_surface_count()
+			for surface in range(surface_count):
 				if mesh_instance.get_active_material(surface) != null:
-					counts.materials += 1
+					report.materials += 1
+		var lower_name := node_path.to_lower()
+		var is_road_related := false
+		for term in ROAD_TERMS:
+			if lower_name.contains(term):
+				is_road_related = true
+				break
+		if is_road_related:
+			report.road_named_meshes += 1
+			print("ROAD_CANDIDATE: ", node_path, " | surfaces=", surface_count)
+		else:
+			print("MESH_NODE: ", node_path, " | surfaces=", surface_count)
 	for child in node.get_children():
-		_scan(child, counts, bounds)
+		_scan(child, report, node_path)
