@@ -38,7 +38,7 @@ def walk(index, prefix=""):
         mesh_name = meshes[mesh_index].get("name", f"mesh_{mesh_index}")
         line = f"{current} -> {mesh_name}"
         print("MESH_NODE:", line)
-        if any(term in (current + " " + mesh_name).lower() for term in terms):
+        if any(term in mesh_name.lower() for term in terms):
             matches.append(line)
             print("ROAD_CANDIDATE:", line)
     for child in node.get("children", []):
