@@ -1,0 +1,65 @@
+name: Inspect Ocean Archive
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "assets/models/sea/ocean-glb.zip"
+      - ".github/workflows/inspect-ocean-archive.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-ocean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Inspect ZIP without extracting
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          import zipfile
+          from pathlib import Path
+
+          archive = Path("assets/models/sea/ocean-glb.zip")
+          if not archive.is_file():
+              raise SystemExit("ERROR: ocean archive not found at expected path")
+
+          print(f"ARCHIVE: {archive}")
+          print(f"SIZE_BYTES: {archive.stat().st_size}")
+
+          if not zipfile.is_zipfile(archive):
+              raise SystemExit("ERROR: file is not a valid ZIP archive")
+
+          with zipfile.ZipFile(archive) as z:
+              entries = [i for i in z.infolist() if not i.is_dir()]
+              print(f"FILE_COUNT: {len(entries)}")
+              total = sum(i.file_size for i in entries)
+              print(f"UNCOMPRESSED_TOTAL_BYTES: {total}")
+              for item in entries[:250]:
+                  print(f"ENTRY: {item.filename} | {item.file_size} bytes")
+              if len(entries) > 250:
+                  print(f"... {len(entries) - 250} more entries omitted")
+
+              names = [i.filename.lower() for i in entries]
+              glb = [n for n in names if n.endswith(".glb")]
+              gltf = [n for n in names if n.endswith(".gltf")]
+              binfiles = [n for n in names if n.endswith(".bin")]
+              images = [n for n in names if n.endswith((".png", ".jpg", ".jpeg", ".webp", ".ktx2"))]
+              print(f"GLB_COUNT: {len(glb)}")
+              print(f"GLTF_COUNT: {len(gltf)}")
+              print(f"BIN_COUNT: {len(binfiles)}")
+              print(f"IMAGE_TEXTURE_COUNT: {len(images)}")
+
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"ERROR: CRC check failed for {bad}")
+              print("ZIP_CRC_TEST: PASS")
+          PY
