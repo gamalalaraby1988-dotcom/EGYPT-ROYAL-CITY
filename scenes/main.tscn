@@ -4,9 +4,3 @@
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
-
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-rotation = Vector3(-0.785398, -0.523599, 0.0)
-shadow_enabled = true
