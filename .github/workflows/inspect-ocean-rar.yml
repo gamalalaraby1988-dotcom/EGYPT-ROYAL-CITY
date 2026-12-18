@@ -20,14 +20,13 @@ jobs:
         with:
           lfs: true
 
-      - name: Install archive inspector
+      - name: Install RAR listing utility
         run: |
           sudo apt-get update
-          sudo apt-get install -y 7zip
-          echo "7ZIP_PACKAGE_FILES:"
-          dpkg -L 7zip | grep -E '/(7zz|7zzs)$' || true
+          sudo apt-get install -y unar
+          command -v lsar
 
-      - name: Inspect RAR contents without extracting
+      - name: List archive contents without extracting
         shell: bash
         run: |
           set -euo pipefail
@@ -35,13 +34,7 @@ jobs:
           test -f "$ARCHIVE"
           echo "ARCHIVE: $ARCHIVE"
           echo "SIZE_BYTES: $(stat -c %s "$ARCHIVE")"
-          SEVENZIP="$(command -v 7zz || true)"
-          if [ -z "$SEVENZIP" ]; then
-            SEVENZIP="$(find /usr -type f \( -name 7zz -o -name 7zzs \) -print -quit)"
-          fi
-          test -n "$SEVENZIP"
-          echo "SEVENZIP_BINARY: $SEVENZIP"
-          "$SEVENZIP" l -slt "$ARCHIVE" | tee ocean-rar-listing.txt
+          lsar -l "$ARCHIVE" | tee ocean-rar-listing.txt
           echo "RAR_LISTING: PASS"
           echo "MODEL_AND_TEXTURE_FILES:"
-          grep -Ei 'Path = .*\.(blend|fbx|obj|glb|gltf|png|jpg|jpeg|tga|exr|hdr|dds|tif|tiff)$' ocean-rar-listing.txt || true
+          grep -Ei '\.(blend|fbx|obj|glb|gltf|png|jpg|jpeg|tga|exr|hdr|dds|tif|tiff)([[:space:]]|$)' ocean-rar-listing.txt || true
