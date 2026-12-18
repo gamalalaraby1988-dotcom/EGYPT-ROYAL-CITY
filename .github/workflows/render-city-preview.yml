@@ -31,7 +31,7 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
 
       - name: Render top and street-angle previews
         run: blender --background --python scripts/render_city_preview.py
