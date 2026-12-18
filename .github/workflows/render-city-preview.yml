@@ -1,0 +1,45 @@
+name: Render Downtown City Previews
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "assets/models/city/downtown_district.glb"
+      - "scripts/render_city_preview.py"
+      - ".github/workflows/render-city-preview.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository with LFS
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Cache Git LFS objects
+        uses: actions/cache@v4
+        with:
+          path: .git/lfs/objects
+          key: downtown-glb-lfs-${{ hashFiles('assets/models/city/downtown_district.glb') }}
+          restore-keys: downtown-glb-lfs-
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+
+      - name: Render top and street-angle previews
+        run: blender --background --python scripts/render_city_preview.py
+
+      - name: Upload preview images
+        uses: actions/upload-artifact@v4
+        with:
+          name: downtown-city-visual-previews
+          path: preview/*.png
+          if-no-files-found: error
+          retention-days: 14
