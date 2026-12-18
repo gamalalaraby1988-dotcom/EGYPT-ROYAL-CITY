@@ -25,9 +25,9 @@ span = max(size.x, size.y, size.z)
 scene = bpy.context.scene
 # Blender 5.0 on Ubuntu exposes the Eevee engine as BLENDER_EEVEE.
 scene.render.engine = "BLENDER_EEVEE"
-scene.render.resolution_x = 1280
-scene.render.resolution_y = 720
-scene.render.resolution_percentage = 100
+scene.render.resolution_x = 960
+scene.render.resolution_y = 540
+scene.render.resolution_percentage = 60
 scene.render.image_settings.file_format = "PNG"
 scene.render.film_transparent = False
 scene.view_settings.view_transform = "Standard"
