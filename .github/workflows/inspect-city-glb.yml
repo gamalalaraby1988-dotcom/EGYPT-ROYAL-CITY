@@ -1,0 +1,70 @@
+name: Inspect City GLB
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "assets/models/city/downtown_district.glb"
+      - ".github/workflows/inspect-city-glb.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository and download LFS object
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Inspect GLB without extracting assets
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, struct, sys
+
+          path = "assets/models/city/downtown_district.glb"
+          size = os.path.getsize(path)
+          with open(path, "rb") as f:
+              header = f.read(12)
+              if len(header) != 12:
+                  raise SystemExit("FAIL: GLB header is incomplete")
+              magic, version, declared_length = struct.unpack("<4sII", header)
+              if magic != b"glTF":
+                  raise SystemExit("FAIL: invalid GLB magic")
+              if version != 2:
+                  raise SystemExit(f"FAIL: expected GLB 2, got {version}")
+              if declared_length != size:
+                  raise SystemExit(f"FAIL: header length {declared_length} differs from file size {size}")
+
+              chunks = []
+              while f.tell() < size:
+                  raw = f.read(8)
+                  if len(raw) != 8:
+                      raise SystemExit("FAIL: incomplete chunk header")
+                  chunk_length, chunk_type = struct.unpack("<II", raw)
+                  chunk = f.read(chunk_length)
+                  if len(chunk) != chunk_length:
+                      raise SystemExit("FAIL: truncated GLB chunk")
+                  chunks.append((chunk_type, chunk))
+              json_chunks = [data for kind, data in chunks if kind == 0x4E4F534A]
+              if not json_chunks:
+                  raise SystemExit("FAIL: JSON chunk missing")
+              doc = json.loads(json_chunks[0].decode("utf-8").rstrip(" \\t\\r\\n\\0"))
+              bin_chunks = sum(1 for kind, _ in chunks if kind == 0x004E4942)
+
+          print("RESULT: PASS")
+          print(f"File size: {size:,} bytes")
+          print(f"GLB version: {version}")
+          print(f"Scenes: {len(doc.get('scenes', []))}")
+          print(f"Nodes: {len(doc.get('nodes', []))}")
+          print(f"Meshes: {len(doc.get('meshes', []))}")
+          print(f"Materials: {len(doc.get('materials', []))}")
+          print(f"Textures: {len(doc.get('textures', []))}")
+          print(f"Images: {len(doc.get('images', []))}")
+          print(f"Animations: {len(doc.get('animations', []))}")
+          print(f"Binary chunks: {bin_chunks}")
+          print(f"Extensions: {', '.join(doc.get('extensionsUsed', [])) or 'none'}")
+          PY
