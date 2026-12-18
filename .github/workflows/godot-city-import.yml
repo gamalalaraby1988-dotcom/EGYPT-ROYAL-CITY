@@ -1,0 +1,35 @@
+name: Godot City Import Test
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "assets/models/city/downtown_district.glb"
+      - "scripts/inspect_city_import.gd"
+      - "project.godot"
+      - ".github/workflows/godot-city-import.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  import-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with LFS
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --import --quit
+
+      - name: Instantiate imported city and inspect nodes
+        run: godot --headless --path . --script res://scripts/inspect_city_import.gd
