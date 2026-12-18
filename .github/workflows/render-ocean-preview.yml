@@ -1,0 +1,53 @@
+name: Render Ocean Asset Preview
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "assets/models/sea/OCEAN.rar"
+      - "scripts/render_ocean_preview.py"
+      - ".github/workflows/render-ocean-preview.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render-ocean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository with LFS
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Cache Git LFS objects
+        uses: actions/cache@v4
+        with:
+          path: .git/lfs/objects
+          key: ocean-rar-lfs-${{ hashFiles('assets/models/sea/OCEAN.rar') }}
+          restore-keys: ocean-rar-lfs-
+
+      - name: Install Blender and RAR reader
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender unar libegl1 libgl1
+
+      - name: Extract temporarily in cloud runner and render
+        shell: bash
+        run: |
+          set -euo pipefail
+          TEMP_OCEAN="$RUNNER_TEMP/ocean_preview_source"
+          mkdir -p "$TEMP_OCEAN"
+          unar -o "$TEMP_OCEAN" "assets/models/sea/OCEAN.rar"
+          BLEND="$TEMP_OCEAN/ocean2.blend"
+          test -s "$BLEND"
+          blender --background "$BLEND" --python scripts/render_ocean_preview.py
+
+      - name: Upload ocean preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: ocean-water-visual-preview
+          path: preview/ocean_preview.png
+          if-no-files-found: error
+          retention-days: 14
