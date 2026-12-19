@@ -1,9 +1,9 @@
 extends Node3D
 
-## Beach-to-ocean integration test. Original GLB remains unchanged.
+## Expanded beach-to-ocean integration test. Original GLB remains unchanged.
 const BEACH_SCENE := preload("res://assets/models/beach/beach-with-waves-strip.glb")
 const BEACH_STRIP_WIDTH := 24.0
-const STRIP_COUNT := 8
+const STRIP_COUNT := 12
 
 func _ready() -> void:
 	for index in range(STRIP_COUNT):
