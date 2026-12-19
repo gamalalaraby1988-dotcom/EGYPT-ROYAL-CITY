@@ -40,7 +40,7 @@ jobs:
           TEMP_OCEAN="$RUNNER_TEMP/ocean_preview_source"
           mkdir -p "$TEMP_OCEAN"
           unar -o "$TEMP_OCEAN" "assets/models/sea/OCEAN.rar"
-          BLEND="$TEMP_OCEAN/ocean2.blend"
+          BLEND="$TEMP_OCEAN/OCEAN/ocean2.blend"
           test -s "$BLEND"
           blender --background "$BLEND" --python scripts/render_ocean_preview.py
 
