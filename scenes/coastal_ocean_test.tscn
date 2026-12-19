@@ -1,0 +1,32 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Shader" path="res://shaders/ocean_compatibility.gdshader" id="1_ocean"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ocean"]
+shader = ExtResource("1_ocean")
+shader_parameter/shoreline_z = 0.0
+shader_parameter/shoreline_width = 1.55
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_water"]
+size = Vector2(120, 110)
+subdivide_width = 128
+subdivide_depth = 128
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_beach"]
+size = Vector2(120, 42)
+
+[sub_resource type="StandardMaterial3D" id="SandMaterial"]
+albedo_color = Color(0.78, 0.68, 0.49, 1)
+roughness = 0.96
+
+[node name="CoastalOceanTest" type="Node3D"]
+
+[node name="Water" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.08, 55)
+mesh = SubResource("PlaneMesh_water")
+material_override = SubResource("ShaderMaterial_ocean")
+
+[node name="BeachSand" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.28, -21)
+mesh = SubResource("PlaneMesh_beach")
+material_override = SubResource("SandMaterial")
