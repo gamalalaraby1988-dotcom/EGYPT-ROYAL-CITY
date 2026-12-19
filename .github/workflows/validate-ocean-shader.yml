@@ -6,6 +6,7 @@ on:
     paths:
       - "shaders/ocean_compatibility.gdshader"
       - "scenes/ocean_shader_test.tscn"
+      - "scenes/coastal_ocean_test.tscn"
       - "project.godot"
       - ".github/workflows/validate-ocean-shader.yml"
 
@@ -31,3 +32,6 @@ jobs:
 
       - name: Load isolated ocean test scene
         run: godot --headless --path . --rendering-method gl_compatibility res://scenes/ocean_shader_test.tscn --quit-after 2
+
+      - name: Load coastal integration test scene
+        run: godot --headless --path . --rendering-method gl_compatibility res://scenes/coastal_ocean_test.tscn --quit-after 2
