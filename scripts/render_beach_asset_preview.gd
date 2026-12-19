@@ -44,11 +44,11 @@ func _render() -> void:
     var span: float = maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
     var camera := Camera3D.new()
     camera.position = center + Vector3(span * 0.9, span * 0.75, span * 1.25)
-    camera.look_at(center, Vector3.UP)
     camera.current = true
     camera.fov = 48.0
-    camera.far = max(1000.0, span * 10.0)
+    camera.far = maxf(1000.0, span * 10.0)
     root.add_child(camera)
+    camera.look_at(center, Vector3.UP)
 
     await process_frame
     await process_frame
