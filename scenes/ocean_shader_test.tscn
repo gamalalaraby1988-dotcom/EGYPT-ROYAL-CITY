@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/ocean_compatibility.gdshader" id="1_ocean"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ocean"]
+shader = ExtResource("1_ocean")
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ocean"]
+size = Vector2(120, 120)
+subdivide_width = 64
+subdivide_depth = 64
+
+[node name="OceanShaderTest" type="Node3D"]
+
+[node name="Water" type="MeshInstance3D" parent="."]
+mesh = SubResource("PlaneMesh_ocean")
+material_override = SubResource("ShaderMaterial_ocean")
