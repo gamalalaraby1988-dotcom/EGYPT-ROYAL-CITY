@@ -41,7 +41,7 @@ func _render() -> void:
     root.add_child(sun)
 
     var center := bounds.get_center()
-    var span := max(bounds.size.x, max(bounds.size.y, bounds.size.z))
+    var span: float = maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
     var camera := Camera3D.new()
     camera.position = center + Vector3(span * 0.9, span * 0.75, span * 1.25)
     camera.look_at(center, Vector3.UP)
