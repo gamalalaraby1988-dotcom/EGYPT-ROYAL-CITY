@@ -21,6 +21,8 @@ roughness = 0.96
 
 [node name="CoastalOceanTest" type="Node3D"]
 
+; Isolated beach-to-water shoreline layout for mobile Compatibility testing.
+
 [node name="Water" type="MeshInstance3D" parent="."]
 position = Vector3(0, -0.08, 55)
 mesh = SubResource("PlaneMesh_water")
