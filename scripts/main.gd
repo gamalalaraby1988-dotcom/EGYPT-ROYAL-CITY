@@ -97,7 +97,7 @@ func _build_sidewalks() -> void:
 	var curb := _material(Color(0.78, 0.75, 0.67))
 	var pavement := _material(Color(0.62, 0.59, 0.52))
 	for side in [-1.0, 1.0]:
-		var offset := side * (ROAD_WIDTH * 0.5 + 2.0)
+		var offset: float = side * (ROAD_WIDTH * 0.5 + 2.0)
 		_add_box("SidewalkNorthSouth", Vector3(4.0, 0.28, ROAD_LENGTH), Vector3(offset, 0.06, 0.0), pavement)
 		_add_box("CurbNorthSouth", Vector3(0.22, 0.34, ROAD_LENGTH), Vector3(side * (ROAD_WIDTH * 0.5 + 0.12), 0.09, 0.0), curb)
 		_add_box("SidewalkEastWest", Vector3(ROAD_LENGTH, 0.28, 4.0), Vector3(0.0, 0.06, offset), pavement)
@@ -109,7 +109,7 @@ func _build_street_lights() -> void:
 	var gold_mat := _material(Color(0.72, 0.48, 0.16), 0.42)
 	for side in [-1.0, 1.0]:
 		for z in range(-72, 73, 36):
-			var x := side * 10.5
+			var x: float = side * 10.5
 			_add_cylinder("StreetLightPole", 0.14, 6.0, Vector3(x, 3.0, float(z)), pole_mat)
 			_add_box("StreetLightArm", Vector3(1.5, 0.12, 0.12), Vector3(x - side * 0.65, 5.8, float(z)), gold_mat)
 			_add_box("StreetLightFixture", Vector3(0.7, 0.18, 0.38), Vector3(x - side * 1.35, 5.65, float(z)), _material(Color(1.0, 0.88, 0.56), 0.3))
@@ -120,7 +120,7 @@ func _build_egyptian_columns() -> void:
 	var capital := _material(Color(0.72, 0.49, 0.19), 0.5)
 	for side in [-1.0, 1.0]:
 		for z in range(-60, 61, 30):
-			var x := side * 18.0
+			var x: float = side * 18.0
 			_add_cylinder("EgyptianStreetColumn", 0.72, 5.5, Vector3(x, 2.75, float(z)), stone, 12)
 			_add_cylinder("ColumnGoldenCapital", 0.95, 0.45, Vector3(x, 5.55, float(z)), capital, 12)
 
