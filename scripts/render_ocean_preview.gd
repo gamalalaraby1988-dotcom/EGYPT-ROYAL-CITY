@@ -32,7 +32,7 @@ func _render_preview() -> void:
 
     await process_frame
     await process_frame
-    await process_frame
+    await create_timer(1.0).timeout
 
     var image := get_root().get_texture().get_image()
     var err := image.save_png("res://ocean_preview.png")
