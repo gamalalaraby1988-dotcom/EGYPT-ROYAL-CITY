@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Shader" path="res://shaders/ocean_compatibility.gdshader" id="1_ocean"]
 [ext_resource type="Script" path="res://scripts/coastal_ocean_test.gd" id="2_script"]
