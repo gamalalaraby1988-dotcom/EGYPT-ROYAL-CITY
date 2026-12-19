@@ -1,0 +1,60 @@
+name: Inspect Beach GLB
+
+on:
+  push:
+    branches:
+      - feature/godot-compatible-ocean
+    paths:
+      - "assets/models/beach/beach-with-waves-strip.glb"
+      - ".github/workflows/inspect-beach-glb.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository and download LFS object
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Validate GLB and report model metadata
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, struct
+          path = "assets/models/beach/beach-with-waves-strip.glb"
+          size = os.path.getsize(path)
+          with open(path, "rb") as f:
+              header = f.read(12)
+              if len(header) != 12:
+                  raise SystemExit("FAIL: incomplete GLB header")
+              magic, version, declared = struct.unpack("<4sII", header)
+              if magic != b"glTF" or version != 2 or declared != size:
+                  raise SystemExit(f"FAIL: invalid GLB header (magic={magic!r}, version={version}, declared={declared}, actual={size})")
+              json_data = None
+              while f.tell() < size:
+                  chunk_header = f.read(8)
+                  if len(chunk_header) != 8:
+                      raise SystemExit("FAIL: incomplete chunk header")
+                  length, kind = struct.unpack("<II", chunk_header)
+                  data = f.read(length)
+                  if len(data) != length:
+                      raise SystemExit("FAIL: truncated chunk")
+                  if kind == 0x4E4F534A and json_data is None:
+                      json_data = data
+          if json_data is None:
+              raise SystemExit("FAIL: JSON chunk missing")
+          doc = json.loads(json_data.decode("utf-8").rstrip(" \\t\\r\\n\\0"))
+          print("RESULT: PASS")
+          print(f"File size: {size:,} bytes")
+          print(f"GLB version: {version}")
+          for key in ("scenes", "nodes", "meshes", "materials", "textures", "images", "animations"):
+              print(f"{key.title()}: {len(doc.get(key, []))}")
+          print("Extensions:", ", ".join(doc.get("extensionsUsed", [])) or "none")
+          print("Mesh names:")
+          for mesh in doc.get("meshes", []):
+              print(" -", mesh.get("name", "(unnamed)"))
+          PY
