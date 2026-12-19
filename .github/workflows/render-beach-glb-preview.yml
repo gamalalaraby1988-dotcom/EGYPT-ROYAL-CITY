@@ -1,0 +1,49 @@
+name: Render Beach GLB Preview
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "assets/models/beach/beach-with-waves-strip.glb"
+      - "scripts/render_beach_asset_preview.gd"
+      - ".github/workflows/render-beach-glb-preview.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository and download LFS object
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install Godot and software renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0
+          wget -q https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -O /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          sudo ln -sf /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+
+      - name: Import project and render beach model
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          godot --headless --path . --editor --import
+          mkdir -p preview
+          xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://scripts/render_beach_asset_preview.gd
+          test -s beach_asset_preview.png
+          mv beach_asset_preview.png preview/beach_asset_preview.png
+
+      - name: Upload preview image
+        uses: actions/upload-artifact@v4
+        with:
+          name: beach-glb-visual-preview
+          path: preview/beach_asset_preview.png
+          if-no-files-found: error
+          retention-days: 14
