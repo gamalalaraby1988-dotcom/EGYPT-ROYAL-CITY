@@ -1,3 +1,4 @@
+# Re-run trigger: validate the corrected camera framing in the beach preview.
 extends SceneTree
 
 const MODEL_PATH := "res://assets/models/beach/beach-with-waves-strip.glb"
