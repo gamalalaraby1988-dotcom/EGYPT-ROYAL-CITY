@@ -1,0 +1,66 @@
+shader_type spatial;
+render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
+
+// Lightweight animated water for Godot 4 Compatibility renderer.
+// No compute shaders, depth-texture dependency, or external assets.
+
+uniform vec4 deep_color : source_color = vec4(0.015, 0.16, 0.30, 1.0);
+uniform vec4 shallow_color : source_color = vec4(0.05, 0.58, 0.66, 1.0);
+uniform vec4 foam_color : source_color = vec4(0.78, 0.94, 0.91, 1.0);
+
+uniform float wave_height = 0.16;
+uniform float wave_frequency = 0.055;
+uniform float wave_speed = 0.8;
+uniform float second_wave_height = 0.07;
+uniform float second_wave_frequency = 0.095;
+uniform float second_wave_speed = 1.15;
+
+uniform float color_blend_scale = 0.035;
+uniform float shoreline_z = 0.0;
+uniform float shoreline_width = 5.0;
+uniform float foam_strength = 0.7;
+uniform float foam_wave_scale = 0.12;
+uniform float surface_roughness : hint_range(0.0, 1.0) = 0.18;
+uniform float reflection_strength : hint_range(0.0, 1.0) = 0.55;
+
+varying vec3 water_world_position;
+varying float wave_height_value;
+
+void vertex() {
+    vec2 p = VERTEX.xz;
+
+    float a1 = dot(p, normalize(vec2(1.0, 0.35))) * wave_frequency + TIME * wave_speed;
+    float a2 = dot(p, normalize(vec2(-0.42, 1.0))) * second_wave_frequency - TIME * second_wave_speed;
+
+    float h1 = sin(a1) * wave_height;
+    float h2 = sin(a2) * second_wave_height;
+    VERTEX.y += h1 + h2;
+
+    float dx = cos(a1) * wave_height * wave_frequency * 0.936 + cos(a2) * second_wave_height * second_wave_frequency * -0.387;
+    float dz = cos(a1) * wave_height * wave_frequency * 0.328 + cos(a2) * second_wave_height * second_wave_frequency * 0.922;
+    NORMAL = normalize(vec3(-dx, 1.0, -dz));
+
+    water_world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+    wave_height_value = h1 + h2;
+}
+
+void fragment() {
+    float broad_wave = sin(water_world_position.x * color_blend_scale + TIME * 0.22)
+        * cos(water_world_position.z * color_blend_scale * 0.8 - TIME * 0.18);
+    float shallow_mix = clamp(0.42 + broad_wave * 0.18 + wave_height_value * 0.25, 0.0, 1.0);
+
+    vec3 water_color = mix(deep_color.rgb, shallow_color.rgb, shallow_mix);
+    float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 4.0);
+
+    float shore_distance = abs(water_world_position.z - shoreline_z);
+    float shore_band = 1.0 - smoothstep(0.0, max(shoreline_width, 0.001), shore_distance);
+    float foam_noise = 0.5 + 0.5 * sin(water_world_position.x * foam_wave_scale + TIME * 1.3)
+        * cos(water_world_position.z * foam_wave_scale * 1.7 - TIME * 0.9);
+    float foam = shore_band * foam_noise * foam_strength;
+
+    ALBEDO = mix(water_color, foam_color.rgb, clamp(foam, 0.0, 1.0));
+    METALLIC = 0.0;
+    ROUGHNESS = surface_roughness;
+    SPECULAR = reflection_strength;
+    EMISSION = water_color * fresnel * 0.08;
+}
