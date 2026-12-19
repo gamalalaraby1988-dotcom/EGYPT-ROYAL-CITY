@@ -4,7 +4,7 @@ func _initialize() -> void:
     call_deferred("_render_preview")
 
 func _render_preview() -> void:
-    var scene := load("res://scenes/ocean_shader_test.tscn") as PackedScene
+    var scene := load("res://scenes/coastal_ocean_test.tscn") as PackedScene
     var root := scene.instantiate()
     root.name = "OceanPreviewRoot"
     get_root().add_child(root)
@@ -12,7 +12,7 @@ func _render_preview() -> void:
     var world := WorldEnvironment.new()
     var environment := Environment.new()
     environment.background_mode = Environment.BG_COLOR
-    environment.background_color = Color(0.42, 0.68, 0.82)
+    environment.background_color = Color(0.58, 0.76, 0.86)
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     environment.ambient_light_color = Color(0.72, 0.82, 0.92)
     environment.ambient_light_energy = 0.8
@@ -25,8 +25,8 @@ func _render_preview() -> void:
     root.add_child(sun)
 
     var camera := Camera3D.new()
-    camera.position = Vector3(0.0, 34.0, 52.0)
-    camera.look_at(Vector3.ZERO, Vector3.UP)
+    camera.position = Vector3(0.0, 27.0, 43.0)
+    camera.look_at(Vector3(0.0, 0.0, 20.0), Vector3.UP)
     camera.current = true
     root.add_child(camera)
 
