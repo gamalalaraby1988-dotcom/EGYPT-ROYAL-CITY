@@ -1,37 +1,24 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Shader" path="res://shaders/ocean_compatibility.gdshader" id="1_ocean"]
-[ext_resource type="Shader" path="res://shaders/beach_shoreline.gdshader" id="2_beach"]
+[ext_resource type="Script" path="res://scripts/coastal_ocean_test.gd" id="2_script"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_ocean"]
+[sub_resource type="ShaderMaterial" id="OceanMaterial"]
 shader = ExtResource("1_ocean")
-shader_parameter/shoreline_z = 0.0
-shader_parameter/shoreline_width = 1.25
+shader_parameter/shoreline_z = 23.0
+shader_parameter/shoreline_width = 3.2
 shader_parameter/foam_wave_scale = 0.19
+shader_parameter/foam_strength = 0.8
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_water"]
-size = Vector2(120, 110)
+[sub_resource type="PlaneMesh" id="OceanPlane"]
+size = Vector2(192, 220)
 subdivide_width = 128
 subdivide_depth = 128
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_beach"]
-size = Vector2(120, 42)
-subdivide_width = 128
-subdivide_depth = 48
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_beach"]
-shader = ExtResource("2_beach")
-
 [node name="CoastalOceanTest" type="Node3D"]
-
-; Isolated beach-to-water shoreline layout for mobile Compatibility testing.
+script = ExtResource("2_script")
 
 [node name="Water" type="MeshInstance3D" parent="."]
-position = Vector3(0, -0.08, 55)
-mesh = SubResource("PlaneMesh_water")
-material_override = SubResource("ShaderMaterial_ocean")
-
-[node name="BeachSand" type="MeshInstance3D" parent="."]
-position = Vector3(0, -0.28, -21)
-mesh = SubResource("PlaneMesh_beach")
-material_override = SubResource("ShaderMaterial_beach")
+position = Vector3(0, -0.12, 128)
+mesh = SubResource("OceanPlane")
+material_override = SubResource("OceanMaterial")
