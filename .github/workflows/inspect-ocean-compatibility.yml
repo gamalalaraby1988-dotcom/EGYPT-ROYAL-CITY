@@ -1,0 +1,49 @@
+name: Inspect Ocean Godot Compatibility
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/inspect_ocean_compatibility.py"
+      - ".github/workflows/inspect-ocean-compatibility.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-ocean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository with LFS
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Cache Git LFS objects
+        uses: actions/cache@v4
+        with:
+          path: .git/lfs/objects
+          key: ocean-compat-lfs-${{ hashFiles('assets/models/sea/OCEAN.rar') }}
+          restore-keys: ocean-compat-lfs-
+      - name: Install Blender and RAR reader
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender unar libegl1 libgl1
+      - name: Inspect Blender scene and materials
+        shell: bash
+        run: |
+          set -euo pipefail
+          TEMP_OCEAN="$RUNNER_TEMP/ocean_compat_source"
+          mkdir -p "$TEMP_OCEAN"
+          unar -o "$TEMP_OCEAN" "assets/models/sea/OCEAN.rar"
+          BLEND="$TEMP_OCEAN/OCEAN/ocean2.blend"
+          test -s "$BLEND"
+          cd "$GITHUB_WORKSPACE"
+          blender --background "$BLEND" --python scripts/inspect_ocean_compatibility.py
+      - name: Upload compatibility report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ocean-godot-compatibility-report
+          path: preview/ocean_compatibility_report.json
+          if-no-files-found: error
+          retention-days: 14
