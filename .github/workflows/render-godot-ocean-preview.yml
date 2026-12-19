@@ -7,6 +7,7 @@ on:
       - "scripts/render_ocean_preview.gd"
       - "shaders/ocean_compatibility.gdshader"
       - "scenes/ocean_shader_test.tscn"
+      - "scenes/coastal_ocean_test.tscn"
       - ".github/workflows/render-godot-ocean-preview.yml"
 
 permissions:
