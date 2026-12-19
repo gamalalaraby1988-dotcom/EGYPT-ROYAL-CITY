@@ -25,12 +25,12 @@ func _render() -> void:
 	sun.light_energy = 1.2
 	root.add_child(sun)
 	var camera := Camera3D.new()
-	camera.position = Vector3(66.0, 54.0, -76.0)
-	camera.fov = 52.0
+	camera.position = Vector3(48.0, 43.0, -54.0)
+	camera.fov = 48.0
 	camera.far = 700.0
 	camera.current = true
 	root.add_child(camera)
-	camera.look_at(Vector3(0.0, 0.0, 62.0), Vector3.UP)
+	camera.look_at(Vector3(0.0, 0.0, 66.0), Vector3.UP)
 	await process_frame
 	await process_frame
 	await create_timer(1.5).timeout
