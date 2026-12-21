@@ -8,6 +8,7 @@ on:
     paths:
       - "scripts/render_city_coast_preview.gd"
       - "assets/models/beach/beach-with-waves-strip.glb"
+      - "assets/models/city/downtown_district.glb"
       - "scenes/main.tscn"
       - "scripts/main.gd"
       - "shaders/ocean_compatibility.gdshader"
