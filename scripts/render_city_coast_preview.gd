@@ -1,7 +1,8 @@
 extends SceneTree
 
+const CITY_SCENE := preload("res://assets/models/city/downtown_district.glb")
 const BEACH_SCENE := preload("res://assets/models/beach/beach-with-waves-strip.glb")
-const BEACH_COUNT := 10
+const BEACH_COUNT := 12
 const BEACH_WIDTH := 24.0
 
 func _initialize() -> void:
@@ -16,40 +17,71 @@ func _render() -> void:
 	var root := city_packed.instantiate() as Node3D
 	get_root().add_child(root)
 
+	# Hide the temporary starter ground/roads so the imported district's
+	# own streets, sidewalks and buildings remain visible in this preview.
+	for node_name in ["CitySandGround", "MainRoadNorthSouth", "MainRoadEastWest",
+		"Sea", "SidewalkNorthSouth", "CurbNorthSouth", "SidewalkEastWest",
+		"CurbEastWest", "EgyptianStreetColumn", "ColumnGoldenCapital"]:
+		for node in root.find_children(node_name, "MeshInstance3D", true, false):
+			node.visible = false
+
+	var district := CITY_SCENE.instantiate() as Node3D
+	district.name = "DowntownDistrict360"
+	district.position = Vector3.ZERO
+	root.add_child(district)
+
+	# Continue the imported city frontage with the approved beach strip.
 	for index in range(BEACH_COUNT):
 		var beach := BEACH_SCENE.instantiate() as Node3D
 		beach.name = "CityCoastBeach_%02d" % index
-		beach.position = Vector3((float(index) - float(BEACH_COUNT - 1) * 0.5) * BEACH_WIDTH, 0.0, 132.0)
+		beach.position = Vector3((float(index) - float(BEACH_COUNT - 1) * 0.5) * BEACH_WIDTH, -0.05, 184.0)
 		root.add_child(beach)
 
 	var water_mesh := PlaneMesh.new()
-	water_mesh.size = Vector2(260.0, 380.0)
+	water_mesh.size = Vector2(288.0, 420.0)
 	water_mesh.subdivide_width = 160
 	water_mesh.subdivide_depth = 220
 	var water_material := ShaderMaterial.new()
 	water_material.shader = load("res://shaders/ocean_compatibility.gdshader")
-	water_material.set_shader_parameter("shoreline_z", 156.0)
+	water_material.set_shader_parameter("shoreline_z", 208.0)
 	water_material.set_shader_parameter("shoreline_width", 2.4)
-	water_material.set_shader_parameter("foam_strength", 0.42)
+	water_material.set_shader_parameter("foam_strength", 0.34)
 	water_material.set_shader_parameter("foam_wave_scale", 0.17)
 	var water := MeshInstance3D.new()
 	water.name = "CityCoastOcean"
 	water.mesh = water_mesh
 	water.material_override = water_material
-	water.position = Vector3(0.0, -0.12, 346.0)
+	water.position = Vector3(0.0, -0.16, 400.0)
 	root.add_child(water)
 
+	var environment := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.48, 0.62, 0.72)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.72, 0.76, 0.80)
+	env.ambient_light_energy = 0.8
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.environment = env
+	root.add_child(environment)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-42.0, -28.0, 0.0)
+	sun.light_energy = 0.85
+	sun.shadow_enabled = true
+	root.add_child(sun)
+
 	var camera := Camera3D.new()
-	camera.position = Vector3(0.0, 210.0, -150.0)
-	camera.fov = 60.0
-	camera.far = 1000.0
+	camera.position = Vector3(0.0, 330.0, -430.0)
+	camera.fov = 58.0
+	camera.far = 1600.0
 	camera.current = true
 	root.add_child(camera)
-	camera.look_at(Vector3(0.0, 0.0, 190.0), Vector3.UP)
+	camera.look_at(Vector3(0.0, 0.0, 205.0), Vector3.UP)
 
 	await process_frame
 	await process_frame
-	await create_timer(1.5).timeout
+	await create_timer(2.0).timeout
 	var img := get_root().get_texture().get_image()
 	var err := img.save_png("res://city_coast_preview.png")
 	if err != OK:
@@ -57,4 +89,5 @@ func _render() -> void:
 		quit(1)
 		return
 	print("CITY_COAST_PREVIEW_SAVED=res://city_coast_preview.png")
+	print("CITY_DISTRICT_CHILDREN=", district.get_child_count())
 	quit(0)
