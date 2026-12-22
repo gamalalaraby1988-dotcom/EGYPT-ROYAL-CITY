@@ -1,0 +1,54 @@
+name: Add Innerscene Roundabout GLB to LFS
+
+on:
+  push:
+    branches:
+      - feature/add-roundabout-glb-asset
+    paths:
+      - .github/workflows/add-roundabout-asset.yml
+
+permissions:
+  contents: write
+
+jobs:
+  download-and-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout asset branch
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: true
+
+      - name: Download and validate CC0 GLB
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/models/roundabout
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://www.innerscene.com/api/library/roundabout-cfe2185b/download" \
+            --output assets/models/roundabout/roundabout.glb
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("assets/models/roundabout/roundabout.glb")
+          data = p.read_bytes()
+          if len(data) < 20 or data[:4] != b"glTF":
+              raise SystemExit("Downloaded file is not a valid GLB")
+          version = int.from_bytes(data[4:8], "little")
+          declared_length = int.from_bytes(data[8:12], "little")
+          if version != 2 or declared_length != len(data):
+              raise SystemExit(f"Invalid GLB header: version={version}, declared={declared_length}, actual={len(data)}")
+          print(f"Validated GLB v{version}: {len(data)} bytes")
+          PY
+
+      - name: Store model with Git LFS
+        shell: bash
+        run: |
+          set -euo pipefail
+          git lfs install
+          git lfs track "assets/models/roundabout/roundabout.glb"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .gitattributes assets/models/roundabout/roundabout.glb
+          git commit -m "Add Innerscene roundabout GLB model"
+          git push origin HEAD:feature/add-roundabout-glb-asset
