@@ -1,16 +1,14 @@
-name: Render Roundabout Asset in Existing City
+name: Render Roundabout Asset Preview
 
 on:
   pull_request:
-    branches:
-      - main
+    branches: [main]
     paths:
       - "scripts/render_roundabout_asset_preview.gd"
       - ".github/workflows/render-roundabout-asset-preview.yml"
       - "assets/models/roundabout/roundabout.glb"
   push:
-    branches:
-      - feature/add-roundabout-glb-asset
+    branches: [feature/add-roundabout-glb-asset]
     paths:
       - "scripts/render_roundabout_asset_preview.gd"
       - ".github/workflows/render-roundabout-asset-preview.yml"
@@ -22,21 +20,20 @@ permissions:
 jobs:
   isolated-preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - name: Checkout without downloading all LFS assets
         uses: actions/checkout@v4
         with:
           lfs: false
 
-      - name: Download only the city district and roundabout LFS objects
+      - name: Download only the roundabout model
         run: |
           set -euo pipefail
           git lfs install
-          git lfs pull --include="assets/models/city/downtown_district.glb,assets/models/roundabout/roundabout.glb"
-          test "$(head -c 4 assets/models/city/downtown_district.glb)" = "glTF"
+          git lfs pull --include="assets/models/roundabout/roundabout.glb"
           test "$(head -c 4 assets/models/roundabout/roundabout.glb)" = "glTF"
-          ls -lh assets/models/city/downtown_district.glb assets/models/roundabout/roundabout.glb
+          ls -lh assets/models/roundabout/roundabout.glb
 
       - name: Install Godot and software renderer
         run: |
@@ -47,30 +44,26 @@ jobs:
           chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
           sudo ln -sf /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
 
-      - name: Build isolated preview project
+      - name: Build minimal isolated preview project
         run: |
           set -euo pipefail
           P=/tmp/roundabout-preview
-          mkdir -p "$P/scenes" "$P/scripts" "$P/assets/models/city" "$P/assets/models/roundabout"
+          mkdir -p "$P/scripts" "$P/assets/models/roundabout"
           cp project.godot "$P/project.godot"
-          cp scenes/main.tscn "$P/scenes/main.tscn"
-          cp scripts/main.gd "$P/scripts/main.gd"
-          cp scripts/render_roundabout_asset_preview.gd "$P/scripts/render_roundabout_asset_preview.gd"
-          cp assets/models/city/downtown_district.glb "$P/assets/models/city/downtown_district.glb"
-          cp assets/models/roundabout/roundabout.glb "$P/assets/models/roundabout/roundabout.glb"
-          du -h "$P/assets/models/"*/*.glb
+          cp scripts/render_roundabout_asset_preview.gd "$P/scripts/"
+          cp assets/models/roundabout/roundabout.glb "$P/assets/models/roundabout/"
 
-      - name: Import selected models and render preview
+      - name: Import only roundabout and render preview
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
           set -euo pipefail
           P=/tmp/roundabout-preview
-          timeout 240s godot --headless --path "$P" --editor --import --quit
-          timeout 120s xvfb-run -a godot --path "$P" --rendering-method gl_compatibility --script res://scripts/render_roundabout_asset_preview.gd
-          test -s "$P/roundabout_city_preview.png"
+          timeout 180s godot --headless --path "$P" --editor --import --quit
+          timeout 90s xvfb-run -a godot --path "$P" --rendering-method gl_compatibility --script res://scripts/render_roundabout_asset_preview.gd
+          test -s "$P/roundabout_asset_preview.png"
           mkdir -p preview
-          cp "$P/roundabout_city_preview.png" preview/roundabout_city_preview.png
+          cp "$P/roundabout_asset_preview.png" preview/roundabout_asset_preview.png
           cp assets/models/roundabout/roundabout.glb preview/roundabout.glb
 
       - name: Upload visual preview and model
@@ -78,7 +71,7 @@ jobs:
         with:
           name: roundabout-asset-visual-preview
           path: |
-            preview/roundabout_city_preview.png
+            preview/roundabout_asset_preview.png
             preview/roundabout.glb
           if-no-files-found: error
           retention-days: 14
