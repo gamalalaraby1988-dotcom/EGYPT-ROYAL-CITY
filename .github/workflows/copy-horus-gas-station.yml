@@ -1,0 +1,49 @@
+name: Copy Horus Gas Station from Legacy Repository
+
+on:
+  push:
+    branches:
+      - feature/copy-horus-gas-station
+    paths:
+      - .github/workflows/copy-horus-gas-station.yml
+
+permissions:
+  contents: write
+
+jobs:
+  copy-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout legacy source with Git LFS
+        uses: actions/checkout@v4
+        with:
+          repository: gamalalaraby1988-dotcom/King-Egypt-
+          ref: feature/expanded-city-master-plan
+          path: legacy
+          lfs: true
+          fetch-depth: 1
+
+      - name: Checkout destination branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/copy-horus-gas-station
+          path: destination
+          lfs: true
+          fetch-depth: 1
+
+      - name: Copy model and commit using Git LFS
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE="legacy/assets/models/horus_gas_station/GLBGasStation.glb"
+          TARGET="destination/assets/models/horus_gas_station/GLBGasStation.glb"
+          test -s "$SOURCE"
+          mkdir -p "$(dirname "$TARGET")"
+          cp "$SOURCE" "$TARGET"
+          cd destination
+          git lfs install
+          git lfs track "assets/models/horus_gas_station/GLBGasStation.glb"
+          git add .gitattributes assets/models/horus_gas_station/GLBGasStation.glb
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Add Horus gas station model from legacy project"
+          git push origin HEAD:feature/copy-horus-gas-station
