@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/godot-compatible-ocean
+      - feature/rear-scenic-loop-viewpoint
     paths:
       - "scripts/render_city_coast_preview.gd"
       - "assets/models/beach/beach-with-waves-strip.glb"
