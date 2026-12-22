@@ -1,0 +1,24 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Shader" path="res://shaders/ocean_compatibility.gdshader" id="1_ocean"]
+[ext_resource type="Script" path="res://scripts/coastal_ocean_test.gd" id="2_script"]
+
+[sub_resource type="ShaderMaterial" id="OceanMaterial"]
+shader = ExtResource("1_ocean")
+shader_parameter/shoreline_z = 23.0
+shader_parameter/shoreline_width = 2.4
+shader_parameter/foam_wave_scale = 0.17
+shader_parameter/foam_strength = 0.55
+
+[sub_resource type="PlaneMesh" id="OceanPlane"]
+size = Vector2(288, 260)
+subdivide_width = 160
+subdivide_depth = 144
+
+[node name="CoastalOceanTest" type="Node3D"]
+script = ExtResource("2_script")
+
+[node name="Water" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.12, 150)
+mesh = SubResource("OceanPlane")
+material_override = SubResource("OceanMaterial")
