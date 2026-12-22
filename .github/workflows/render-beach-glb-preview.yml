@@ -14,7 +14,7 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - name: Checkout repository and download LFS object
         uses: actions/checkout@v4
@@ -30,15 +30,24 @@ jobs:
           chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
           sudo ln -sf /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
 
-      - name: Import project and render beach model
+      - name: Build isolated beach preview project
+        run: |
+          mkdir -p /tmp/beach-preview/assets/models/beach /tmp/beach-preview/scripts
+          cp project.godot /tmp/beach-preview/project.godot
+          cp assets/models/beach/beach-with-waves-strip.glb /tmp/beach-preview/assets/models/beach/
+          cp scripts/render_beach_asset_preview.gd /tmp/beach-preview/scripts/
+
+      - name: Import beach only and render preview
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
-          godot --headless --path . --editor --import
+          echo "Importing isolated beach asset only"
+          timeout 180s godot --headless --path /tmp/beach-preview --editor --import --quit
+          echo "Beach-only import completed"
           mkdir -p preview
-          xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://scripts/render_beach_asset_preview.gd
-          test -s beach_asset_preview.png
-          mv beach_asset_preview.png preview/beach_asset_preview.png
+          timeout 120s xvfb-run -a godot --path /tmp/beach-preview --rendering-method gl_compatibility --script res://scripts/render_beach_asset_preview.gd
+          test -s /tmp/beach-preview/beach_asset_preview.png
+          cp /tmp/beach-preview/beach_asset_preview.png preview/beach_asset_preview.png
 
       - name: Upload preview image
         uses: actions/upload-artifact@v4
