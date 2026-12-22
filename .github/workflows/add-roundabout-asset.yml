@@ -6,6 +6,11 @@ on:
       - feature/add-roundabout-glb-asset
     paths:
       - .github/workflows/add-roundabout-asset.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - .github/workflows/add-roundabout-asset.yml
 
 permissions:
   contents: write
