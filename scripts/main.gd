@@ -15,6 +15,7 @@ func _ready() -> void:
 	_build_sidewalks()
 	_build_street_lights()
 	_build_egyptian_columns()
+	_build_rear_scenic_loop()
 	print("EGYPT ROYAL CITY: starter environment ready")
 
 
@@ -138,3 +139,95 @@ func _add_cylinder(node_name: String, radius: float, height: float, position: Ve
 	mesh.height = height
 	mesh.radial_segments = radial_segments
 	add_child(_mesh_instance(mesh, material, node_name, position))
+
+
+## Rear scenic ring road and elevated panorama deck.
+func _build_rear_scenic_loop() -> void:
+	var center_z := -285.0
+	var radius := 76.0
+	var road_width := 12.0
+	var segments := 48
+	var segment_length := (TAU * radius / float(segments)) + 0.65
+	var asphalt := _material(Color(0.105, 0.12, 0.135), 0.96)
+	var lane_yellow := _material(Color(1.0, 0.76, 0.08), 0.68)
+	var edge_white := _material(Color(0.88, 0.86, 0.78), 0.72)
+	var road_mesh := BoxMesh.new()
+	road_mesh.size = Vector3(segment_length, 0.18, road_width)
+
+	for index in range(segments):
+		var angle := TAU * float(index) / float(segments)
+		var point := Vector3(sin(angle) * radius, 0.0, center_z + cos(angle) * radius)
+		var road := _mesh_instance(road_mesh, asphalt, "RearScenicLoopRoad", point + Vector3(0.0, -0.015, 0.0))
+		road.rotation.y = angle
+		add_child(road)
+
+		# Short center dashes keep the circular route readable without a median.
+		if index % 2 == 0:
+			var dash_mesh := BoxMesh.new()
+			dash_mesh.size = Vector3(segment_length * 0.42, 0.035, 0.22)
+			var dash := _mesh_instance(dash_mesh, lane_yellow, "RearLoopCenterDash", point + Vector3(0.0, 0.095, 0.0))
+			dash.rotation.y = angle
+			add_child(dash)
+
+		# Fine pale edge lines define both sides of the asphalt.
+		for edge_side in [-1.0, 1.0]:
+			var edge_point := Vector3(sin(angle) * radius, 0.0, center_z + cos(angle) * radius)
+			var edge_mesh := BoxMesh.new()
+			edge_mesh.size = Vector3(segment_length * 0.92, 0.025, 0.16)
+			var edge := _mesh_instance(edge_mesh, edge_white, "RearLoopRoadEdge", edge_point + Vector3(0.0, 0.09, edge_side * (road_width * 0.5 - 0.55)))
+			edge.rotation.y = angle
+			add_child(edge)
+
+	# A landscaped circular island holds the raised viewing terrace.
+	var stone := _material(Color(0.78, 0.70, 0.55), 0.82)
+	var light_stone := _material(Color(0.91, 0.85, 0.72), 0.76)
+	var gold := _material(Color(0.72, 0.48, 0.16), 0.42)
+	var island_mesh := CylinderMesh.new()
+	island_mesh.top_radius = 29.0
+	island_mesh.bottom_radius = 30.0
+	island_mesh.height = 0.7
+	island_mesh.radial_segments = 64
+	add_child(_mesh_instance(island_mesh, stone, "PanoramaIslandBase", Vector3(0.0, 0.12, center_z)))
+
+	var lower_deck := CylinderMesh.new()
+	lower_deck.top_radius = 23.0
+	lower_deck.bottom_radius = 24.0
+	lower_deck.height = 0.55
+	lower_deck.radial_segments = 64
+	add_child(_mesh_instance(lower_deck, light_stone, "PanoramaViewingDeck", Vector3(0.0, 0.72, center_z)))
+
+	var upper_deck := CylinderMesh.new()
+	upper_deck.top_radius = 18.0
+	upper_deck.bottom_radius = 18.5
+	upper_deck.height = 0.35
+	upper_deck.radial_segments = 64
+	add_child(_mesh_instance(upper_deck, stone, "PanoramaUpperTerrace", Vector3(0.0, 1.16, center_z)))
+
+	# Gold balustrade posts and rails frame the view while keeping the skyline open.
+	for index in range(20):
+		var angle := TAU * float(index) / 20.0
+		var post_position := Vector3(sin(angle) * 17.0, 2.45, center_z + cos(angle) * 17.0)
+		_add_cylinder("PanoramaGoldBalustradePost", 0.16, 2.15, post_position, gold, 10)
+		var rail_mesh := BoxMesh.new()
+		rail_mesh.size = Vector3(5.35, 0.16, 0.16)
+		var rail_angle := angle + TAU * 0.5 / 20.0
+		var rail_position := Vector3(sin(rail_angle) * 17.0, 3.35, center_z + cos(rail_angle) * 17.0)
+		var rail := _mesh_instance(rail_mesh, gold, "PanoramaGoldTopRail", rail_position)
+		rail.rotation.y = rail_angle
+		add_child(rail)
+
+	# Broad stone promenade links the deck to the city-facing side of the loop.
+	var promenade_mesh := BoxMesh.new()
+	promenade_mesh.size = Vector3(5.0, 0.24, 56.0)
+	add_child(_mesh_instance(promenade_mesh, light_stone, "PanoramaAccessPromenade", Vector3(0.0, 0.18, center_z + 42.0)))
+
+	var sign := Label3D.new()
+	sign.name = "PanoramaViewSign"
+	sign.text = "PANORAMA VIEW"
+	sign.font_size = 48
+	sign.pixel_size = 0.012
+	sign.modulate = Color(0.88, 0.68, 0.32)
+	sign.position = Vector3(0.0, 4.0, center_z - 2.0)
+	add_child(sign)
+
+	print("REAR_SCENIC_LOOP_READY radius=", radius, " platform=raised panorama deck")
