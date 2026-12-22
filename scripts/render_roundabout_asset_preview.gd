@@ -38,7 +38,7 @@ func _render() -> void:
 	var center := bounds.get_center()
 	model.position -= center
 	var extent := maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
-	var radius := maxf(extent * 1.65, 12.0)
+	var radius := maxf(extent * 0.9, 8.0)
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
