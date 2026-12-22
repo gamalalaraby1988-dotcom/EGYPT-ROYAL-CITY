@@ -14,7 +14,7 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - name: Checkout repository and download LFS object
         uses: actions/checkout@v4
@@ -34,9 +34,13 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
-          godot --headless --path . --editor --import
+          echo "Starting bounded Godot asset import"
+          timeout 240s godot --headless --path . --editor --import --quit
+          echo "Godot asset import completed"
           mkdir -p preview
-          xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://scripts/render_beach_asset_preview.gd
+          echo "Starting bounded beach preview render"
+          timeout 120s xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://scripts/render_beach_asset_preview.gd
+          echo "Beach preview render completed"
           test -s beach_asset_preview.png
           mv beach_asset_preview.png preview/beach_asset_preview.png
 
