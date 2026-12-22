@@ -1,0 +1,89 @@
+name: Inspect and Preview Innerscene Roundabout
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "scripts/render_roundabout_city_preview.gd"
+      - ".github/workflows/innerscene-roundabout-preview.yml"
+      - "assets/models/city/downtown_district.glb"
+  push:
+    branches:
+      - feature/innerscene-roundabout-preview
+    paths:
+      - "scripts/render_roundabout_city_preview.gd"
+      - ".github/workflows/innerscene-roundabout-preview.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-and-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout city project and LFS assets
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Download selected CC0 roundabout model
+        run: |
+          mkdir -p assets/models/roundabout
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://www.innerscene.com/api/library/roundabout-cfe2185b/download" \
+            --output assets/models/roundabout/roundabout.glb
+          test -s assets/models/roundabout/roundabout.glb
+          file assets/models/roundabout/roundabout.glb
+          python3 - <<'PY'
+          import json, struct
+          path = "assets/models/roundabout/roundabout.glb"
+          with open(path, "rb") as f:
+              header = f.read(12)
+              magic, version, total = struct.unpack("<4sII", header)
+              if magic != b"glTF" or version != 2:
+                  raise SystemExit("Invalid GLB v2 header")
+              chunk_len, chunk_type = struct.unpack("<II", f.read(8))
+              if chunk_type != 0x4E4F534A:
+                  raise SystemExit("Missing GLB JSON chunk")
+              doc = json.loads(f.read(chunk_len).decode("utf-8").rstrip(" \t\r\n\0"))
+          print("GLB_BYTES=", total)
+          print("SCENES=", len(doc.get("scenes", [])))
+          print("NODES=", len(doc.get("nodes", [])))
+          print("MESHES=", len(doc.get("meshes", [])))
+          print("MATERIALS=", len(doc.get("materials", [])))
+          print("TEXTURES=", len(doc.get("textures", [])))
+          print("ACCESSORS=", len(doc.get("accessors", [])))
+          PY
+
+      - name: Install Godot and software renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0
+          wget -q https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -O /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          sudo ln -sf /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+
+      - name: Import project and render roundabout in existing city
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          godot --headless --path . --editor --import
+          xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://scripts/render_roundabout_city_preview.gd
+          test -s roundabout_city_preview.png
+          mkdir -p preview
+          mv roundabout_city_preview.png preview/roundabout_city_preview.png
+          cp assets/models/roundabout/roundabout.glb preview/roundabout.glb
+
+      - name: Upload inspection and visual preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: innerscene-roundabout-inspection-preview
+          path: |
+            preview/roundabout_city_preview.png
+            preview/roundabout.glb
+          if-no-files-found: error
+          retention-days: 14
