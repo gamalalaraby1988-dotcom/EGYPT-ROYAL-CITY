@@ -25,11 +25,16 @@ func _render() -> void:
 			node.visible = false
 
 	var district := CITY_SCENE.instantiate() as Node3D
-	district.name = "DowntownDistrict360"
+	district.name = "DowntownDistrict360_Front"
 	root.add_child(district)
 
-	# Preview-only placement at the district center; preserve every existing
-	# building and road. This script does not change the playable main scene.
+	# Reuse the same imported city scene behind the roundabout.
+	var district_back := CITY_SCENE.instantiate() as Node3D
+	district_back.name = "DowntownDistrict360_Back"
+	district_back.position = Vector3(0.0, 0.0, -420.0)
+	root.add_child(district_back)
+
+	# Put the roundabout in the centered gap behind the first city.
 	var roundabout := ROUNDABOUT_SCENE.instantiate() as Node3D
 	roundabout.name = "CentralRoundaboutPreview"
 	root.add_child(roundabout)
@@ -54,7 +59,23 @@ func _render() -> void:
 		return
 	roundabout.position -= Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)
 	roundabout.position.y = 0.04
+	roundabout.position.z = -210.0
 	print("CENTRAL_ROUNDABOUT_BOUNDS=", bounds)
+
+	# Short asphalt connectors close the gaps between each city tile
+	# and the roundabout arms without changing either imported city model.
+	var connector_material := StandardMaterial3D.new()
+	connector_material.albedo_color = Color(0.105, 0.115, 0.125)
+	connector_material.roughness = 0.94
+	for connector_z in [-186.0, -234.0]:
+		var connector_mesh := BoxMesh.new()
+		connector_mesh.size = Vector3(11.8, 0.08, 12.0)
+		var connector := MeshInstance3D.new()
+		connector.name = "RoundaboutRoadConnector"
+		connector.mesh = connector_mesh
+		connector.material_override = connector_material
+		connector.position = Vector3(0.0, 0.015, connector_z)
+		root.add_child(connector)
 
 	for index in range(BEACH_COUNT):
 		var beach := BEACH_SCENE.instantiate() as Node3D
@@ -97,12 +118,12 @@ func _render() -> void:
 	root.add_child(sun)
 
 	var camera := Camera3D.new()
-	camera.position = Vector3(0.0, 390.0, -470.0)
+	camera.position = Vector3(0.0, 760.0, -920.0)
 	camera.fov = 58.0
-	camera.far = 1800.0
+	camera.far = 2200.0
 	camera.current = true
 	root.add_child(camera)
-	camera.look_at(Vector3(0.0, 0.0, 105.0), Vector3.UP)
+	camera.look_at(Vector3(0.0, 0.0, -210.0), Vector3.UP)
 
 	await process_frame
 	await process_frame
@@ -114,6 +135,7 @@ func _render() -> void:
 		quit(1)
 		return
 	print("CITY_ROUNDABOUT_PREVIEW_SAVED=res://city_roundabout_integration_preview.png")
-	print("DISTRICT_CHILDREN=", district.get_child_count())
+	print("FRONT_DISTRICT_CHILDREN=", district.get_child_count())
+	print("BACK_DISTRICT_CHILDREN=", district_back.get_child_count())
 	print("ROUNDABOUT_CHILDREN=", roundabout.get_child_count())
 	quit(0)
