@@ -32,8 +32,29 @@ func _render() -> void:
 	# building and road. This script does not change the playable main scene.
 	var roundabout := ROUNDABOUT_SCENE.instantiate() as Node3D
 	roundabout.name = "CentralRoundaboutPreview"
-	roundabout.position = Vector3(0.0, 0.04, 0.0)
 	root.add_child(roundabout)
+
+	# Imported GLBs can have geometry far away from their root origin.
+	# Recenter the actual mesh bounds and place the bottom on the road plane.
+	var bounds := AABB()
+	var found_mesh := false
+	for node in roundabout.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.mesh == null or not mesh_instance.visible:
+			continue
+		var mesh_bounds: AABB = mesh_instance.global_transform * mesh_instance.get_aabb()
+		if not found_mesh:
+			bounds = mesh_bounds
+			found_mesh = true
+		else:
+			bounds = bounds.merge(mesh_bounds)
+	if not found_mesh or bounds.size.length() < 0.01:
+		push_error("Roundabout GLB contains no visible mesh geometry")
+		quit(2)
+		return
+	roundabout.position -= Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)
+	roundabout.position.y = 0.04
+	print("CENTRAL_ROUNDABOUT_BOUNDS=", bounds)
 
 	for index in range(BEACH_COUNT):
 		var beach := BEACH_SCENE.instantiate() as Node3D
