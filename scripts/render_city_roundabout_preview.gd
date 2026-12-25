@@ -117,15 +117,24 @@ func _render() -> void:
 	district.name = "DowntownDistrict360_Front"
 	district.scale = Vector3.ONE * CITY_SCALE
 	root.add_child(district)
-	# Diagnostic inventory: identify an actual imported street mesh to reuse for the roundabout link.
-	for road_node in district.find_children("*", "MeshInstance3D", true, false):
-		var road_mesh_node := road_node as MeshInstance3D
-		if road_mesh_node.mesh == null:
-			continue
-		var road_local_bounds := road_mesh_node.mesh.get_aabb()
-		var node_label := road_mesh_node.name.to_lower()
-		if node_label.contains("road") or node_label.contains("street") or road_local_bounds.size.x > road_local_bounds.size.z * 2.0 or road_local_bounds.size.z > road_local_bounds.size.x * 2.0:
-			print("CITY_ROAD_CANDIDATE name=", road_mesh_node.name, " size=", road_local_bounds.size, " position=", road_mesh_node.position)
+	# Save a durable diagnostic report before building the full preview.
+	var road_report := FileAccess.open("res://city_road_candidates.txt", FileAccess.WRITE)
+	if road_report:
+		road_report.store_line("Imported city road mesh candidates")
+		for road_node in district.find_children("*", "MeshInstance3D", true, false):
+			var road_mesh_node := road_node as MeshInstance3D
+			if road_mesh_node.mesh == null:
+				continue
+			var road_local_bounds := road_mesh_node.mesh.get_aabb()
+			var node_label := road_mesh_node.name.to_lower()
+			if node_label.contains("road") or node_label.contains("street") or road_local_bounds.size.x > road_local_bounds.size.z * 2.0 or road_local_bounds.size.z > road_local_bounds.size.x * 2.0:
+				var candidate := "name=%s path=%s size=%s local_position=%s global_position=%s" % [road_mesh_node.name, str(road_mesh_node.get_path()), str(road_local_bounds.size), str(road_mesh_node.position), str(road_mesh_node.global_position)]
+				print("CITY_ROAD_CANDIDATE ", candidate)
+				road_report.store_line(candidate)
+		road_report.close()
+		print("CITY_ROAD_REPORT_SAVED=res://city_road_candidates.txt")
+	else:
+		push_error("Could not create city road candidate report")
 
 	# Reuse the same imported city scene behind the roundabout at the same 15% reduction.
 	var district_back := CITY_SCENE.instantiate() as Node3D
