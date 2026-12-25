@@ -3,6 +3,7 @@ extends SceneTree
 const CITY_SCENE := preload("res://assets/models/city/downtown_district.glb")
 const BEACH_SCENE := preload("res://assets/models/beach/beach-with-waves-strip.glb")
 const ROUNDABOUT_SCENE := preload("res://assets/models/roundabout/roundabout.glb")
+const GAS_STATION_SCENE := preload("res://assets/models/gas_station/GLBGasStation.glb")
 const BEACH_COUNT := 12
 const BEACH_WIDTH := 24.0
 const CITY_SCALE := 0.85
@@ -29,6 +30,41 @@ func _add_box(parent: Node3D, node_name: String, position: Vector3, size: Vector
 	parent.add_child(mesh_instance)
 	return mesh_instance
 
+func root_add_station(root: Node3D, gas_station: Node3D) -> void:
+	root.add_child(gas_station)
+	var bounds := AABB()
+	var found_mesh := false
+	for node in gas_station.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		var mesh_bounds: AABB = mesh_instance.global_transform * mesh_instance.get_aabb()
+		if not found_mesh:
+			bounds = mesh_bounds
+			found_mesh = true
+		else:
+			bounds = bounds.merge(mesh_bounds)
+	if not found_mesh or bounds.size.x < 0.01 or bounds.size.z < 0.01:
+		push_error("Gas station GLB contains no measurable mesh geometry")
+		return
+	var fit_scale := minf(96.0 / bounds.size.x, 88.0 / bounds.size.z)
+	gas_station.scale = Vector3.ONE * fit_scale
+	# Recalculate after scaling, then center the model on its reserved lot.
+	var scaled_bounds := AABB()
+	var first_scaled := true
+	for node in gas_station.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		var mesh_bounds: AABB = mesh_instance.global_transform * mesh_instance.get_aabb()
+		if first_scaled:
+			scaled_bounds = mesh_bounds
+			first_scaled = false
+		else:
+			scaled_bounds = scaled_bounds.merge(mesh_bounds)
+	gas_station.position += Vector3(-250.0 - scaled_bounds.get_center().x, -scaled_bounds.position.y, ROUNDABOUT_Z - scaled_bounds.get_center().z)
+	print("ORIGINAL_GAS_STATION_BOUNDS=", bounds, " FIT_SCALE=", fit_scale, " FINAL_BOUNDS=", scaled_bounds)
+
 func _add_service_areas(root: Node3D) -> void:
 	var asphalt := _make_material(Color(0.12, 0.13, 0.14))
 	var concrete := _make_material(Color(0.58, 0.59, 0.56))
@@ -39,18 +75,10 @@ func _add_service_areas(root: Node3D) -> void:
 	var shop_wall := _make_material(Color(0.78, 0.73, 0.63))
 	var green := _make_material(Color(0.20, 0.42, 0.22))
 
-	# Service lots sit outside the imported district footprint, leaving all streets clear.
-	_add_box(root, "FuelStationServiceLot", Vector3(-250.0, -0.02, ROUNDABOUT_Z), Vector3(112.0, 0.12, 104.0), asphalt)
-	_add_box(root, "FuelStationConcreteApron", Vector3(-250.0, 0.055, ROUNDABOUT_Z - 34.0), Vector3(92.0, 0.06, 28.0), concrete)
-	_add_box(root, "FuelStationStore", Vector3(-287.0, 5.0, ROUNDABOUT_Z + 22.0), Vector3(30.0, 10.0, 26.0), shop_wall)
-	_add_box(root, "FuelStationStoreGlass", Vector3(-287.0, 5.0, ROUNDABOUT_Z + 8.7), Vector3(22.0, 5.0, 0.25), glass_blue)
-	_add_box(root, "FuelStationCanopy", Vector3(-238.0, 8.0, ROUNDABOUT_Z - 20.0), Vector3(62.0, 2.0, 32.0), canopy_roof)
-	for x_offset in [-27.0, 27.0]:
-		for z_offset in [-32.0, -8.0]:
-			_add_box(root, "FuelStationCanopyPillar", Vector3(-238.0 + x_offset, 4.0, ROUNDABOUT_Z - 20.0 + z_offset), Vector3(1.4, 8.0, 1.4), white)
-	for x_offset in [-18.0, 0.0, 18.0]:
-		_add_box(root, "FuelPumpBase", Vector3(-238.0 + x_offset, 1.1, ROUNDABOUT_Z - 20.0), Vector3(3.0, 2.2, 3.0), fuel_red)
-		_add_box(root, "FuelPumpDisplay", Vector3(-238.0 + x_offset, 2.5, ROUNDABOUT_Z - 20.0), Vector3(2.2, 1.0, 0.45), white)
+	# Place the original gas-station GLB from KING OF EGYPT CITY on the left service lot.
+	var gas_station := GAS_STATION_SCENE.instantiate() as Node3D
+	gas_station.name = "OriginalGasStation_KingOfEgypt"
+	root_add_station(root, gas_station)
 
 	# A marked parking area and two modest service shops on the opposite side.
 	_add_box(root, "PublicParkingLot", Vector3(250.0, -0.02, ROUNDABOUT_Z), Vector3(112.0, 0.12, 104.0), asphalt)
