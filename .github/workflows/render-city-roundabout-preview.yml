@@ -7,13 +7,14 @@ on:
       - "scripts/render_city_roundabout_preview.gd"
       - ".github/workflows/render-city-roundabout-preview.yml"
       - "assets/models/roundabout/roundabout.glb"
+      - "assets/models/gas_station/GLBGasStation.glb"
       - "assets/models/city/downtown_district.glb"
       - "assets/models/beach/beach-with-waves-strip.glb"
       - "scripts/main.gd"
       - "scenes/main.tscn"
       - "shaders/ocean_compatibility.gdshader"
   push:
-    branches: [feature/add-roundabout-glb-asset]
+    branches: [preview/real-gas-station-integration]
     paths:
       - "scripts/render_city_roundabout_preview.gd"
       - ".github/workflows/render-city-roundabout-preview.yml"
