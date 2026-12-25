@@ -1,0 +1,90 @@
+name: Render City Inspection Views
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout city project with LFS assets
+        uses: actions/checkout@v4
+        with:
+          ref: feature/godot-compatible-ocean
+          lfs: true
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+
+      - name: Render overview and top view
+        shell: bash
+        run: |
+          cat > /tmp/render_city.py <<'PY'
+          import bpy, math, os
+          from mathutils import Vector
+          src = os.path.abspath("assets/models/city/downtown_district.glb")
+          out = os.path.abspath("city-views")
+          os.makedirs(out, exist_ok=True)
+          bpy.ops.object.select_all(action='SELECT')
+          bpy.ops.object.delete(use_global=False)
+          bpy.ops.import_scene.gltf(filepath=src)
+          meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
+          if not meshes:
+              raise RuntimeError("No mesh objects imported from city GLB")
+          corners = []
+          for obj in meshes:
+              for c in obj.bound_box:
+                  corners.append(obj.matrix_world @ Vector(c))
+          lo = Vector((min(v.x for v in corners), min(v.y for v in corners), min(v.z for v in corners)))
+          hi = Vector((max(v.x for v in corners), max(v.y for v in corners), max(v.z for v in corners)))
+          center = (lo + hi) / 2
+          size = hi - lo
+          span = max(size.x, size.y, size.z, 1.0)
+          scene = bpy.context.scene
+          scene.render.engine = 'BLENDER_EEVEE_NEXT'
+          scene.render.resolution_x = 1600
+          scene.render.resolution_y = 1200
+          scene.render.resolution_percentage = 100
+          scene.render.image_settings.file_format = 'PNG'
+          scene.render.film_transparent = False
+          scene.world.color = (0.16, 0.16, 0.16)
+          def camera(name, loc, target, ortho=None, lens=50):
+              data = bpy.data.cameras.new(name)
+              cam = bpy.data.objects.new(name, data)
+              scene.collection.objects.link(cam)
+              cam.location = loc
+              direction = Vector(target) - cam.location
+              cam.rotation_euler = direction.to_track_quat('-Z', 'Y').to_euler()
+              if ortho:
+                  data.type = 'ORTHO'
+                  data.ortho_scale = ortho
+              else:
+                  data.lens = lens
+              scene.camera = cam
+              return cam
+          # top-down orthographic plan
+          camera("InspectionTop", (center.x, center.y, hi.z + span*1.8), center, ortho=max(size.x, size.y)*1.18)
+          scene.render.filepath = os.path.join(out, "city_top_view.png")
+          bpy.ops.render.render(write_still=True)
+          # elevated oblique overview
+          camera("InspectionOverview", (center.x + span*1.15, center.y - span*1.45, center.z + span*1.2), center, lens=48)
+          scene.render.filepath = os.path.join(out, "city_overview.png")
+          bpy.ops.render.render(write_still=True)
+          with open(os.path.join(out, "bounds.txt"), "w") as f:
+              f.write(f"Mesh objects: {len(meshes)}\\nBounds min: {tuple(lo)}\\nBounds max: {tuple(hi)}\\nDimensions: {tuple(size)}\\n")
+          print("Rendered views for", len(meshes), "mesh objects")
+          PY
+          blender -b -t 4 --python /tmp/render_city.py
+
+      - name: Upload rendered inspection views
+        uses: actions/upload-artifact@v4
+        with:
+          name: egypt-royal-city-visual-inspection
+          path: city-views/
+          if-no-files-found: error
+          retention-days: 14
