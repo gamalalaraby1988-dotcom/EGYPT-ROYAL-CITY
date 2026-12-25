@@ -1,0 +1,37 @@
+name: Import Gas Station From KING OF EGYPT CITY
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-station:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout EGYPT ROYAL CITY branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/import-gas-station-from-king-egypt
+          lfs: true
+
+      - name: Checkout source project and download LFS asset
+        uses: actions/checkout@v4
+        with:
+          repository: gamalalaraby1988-dotcom/King-Egypt-
+          ref: feature/expanded-city-master-plan
+          path: source-project
+          lfs: true
+
+      - name: Copy station model into this project
+        run: |
+          mkdir -p assets/models/gas_station
+          cp source-project/assets/models/horus_gas_station/GLBGasStation.glb assets/models/gas_station/GLBGasStation.glb
+          test -s assets/models/gas_station/GLBGasStation.glb
+          git lfs track "assets/models/gas_station/GLBGasStation.glb"
+          git add .gitattributes assets/models/gas_station/GLBGasStation.glb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Import gas station model from KING OF EGYPT CITY"
+          git push origin HEAD:feature/import-gas-station-from-king-egypt
