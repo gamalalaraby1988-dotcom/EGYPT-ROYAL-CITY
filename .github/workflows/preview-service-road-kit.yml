@@ -56,10 +56,14 @@ jobs:
               before=set(bpy.context.scene.objects)
               bpy.ops.import_scene.gltf(filepath=str(p))
               new=[o for o in bpy.context.scene.objects if o not in before]
+              new_set=set(new)
+              roots=[o for o in new if o.parent not in new_set]
               empt=bpy.data.objects.new(a["title"],None); bpy.context.collection.objects.link(empt)
-              for o in new:
-                  o.parent=empt
               empt.location=loc; empt.rotation_euler[2]=rot; empt.scale=(scale,scale,scale)
+              from mathutils import Matrix
+              for o in roots:
+                  o.parent=empt
+                  o.matrix_parent_inverse=Matrix.Identity(4)
               return empt
           def find(key):
               return next((a for a in chosen if key.lower() in a["title"].lower()),None)
@@ -80,9 +84,13 @@ jobs:
                   add_asset(a,(-13,0,z),math.pi/2)
                   if i%2==0:
                       add_asset(a,(13,0,z),-math.pi/2,0.92)
-          # Petrol station and restaurant services sit in a side forecourt, not on the through-road.
+          # A dedicated parking forecourt sits beside the through-road; the canopy is placed over it.
+          parking=find("Road Parking")
+          if parking:
+              for z in [-28,-20,-12]:
+                  add_asset(parking,(24,0,z),0,1)
           a=find("Petrol Canopy")
-          if a: add_asset(a,(25,0,-23),math.pi/2,1.35)
+          if a: add_asset(a,(24,0,-20),math.pi/2,1.0)
           a=find("Restaurant Terrace")
           if a: add_asset(a,(-24,0,24),-math.pi/2,1.0)
           # Repeated streetscape props in matching kit style.
@@ -96,16 +104,19 @@ jobs:
           scene=bpy.context.scene; scene.render.engine="CYCLES"; scene.cycles.device="CPU"; scene.cycles.samples=8
           scene.render.resolution_x=1600; scene.render.resolution_y=1000; scene.render.resolution_percentage=65
           scene.render.image_settings.file_format="PNG"; scene.render.filepath="preview_service/render/service-road-aerial.png"
-          scene.world.color=(0.22,0.22,0.22)
-          bpy.ops.object.light_add(type="AREA", location=(0,70,85))
-          light=bpy.context.object; light.data.energy=18000; light.data.shape="DISK"; light.data.size=70
-          bpy.ops.object.camera_add(location=(65,-90,115))
-          cam=bpy.context.object; target=Vector((0,0,5)); cam.rotation_euler=(target-cam.location).to_track_quat("-Z","Y").to_euler()
-          cam.data.type="ORTHO"; cam.data.ortho_scale=125; scene.camera=cam
+          scene.world.color=(0.42,0.42,0.42)
+          scene.view_settings.view_transform="Standard"
+          scene.view_settings.look="Medium High Contrast"
+          scene.view_settings.exposure=0.8
+          bpy.ops.object.light_add(type="AREA", location=(0,-20,95))
+          light=bpy.context.object; light.data.energy=52000; light.data.shape="DISK"; light.data.size=95
+          bpy.ops.object.camera_add(location=(0,-90,105))
+          cam=bpy.context.object; target=Vector((0,0,3)); cam.rotation_euler=(target-cam.location).to_track_quat("-Z","Y").to_euler()
+          cam.data.type="ORTHO"; cam.data.ortho_scale=118; scene.camera=cam
           bpy.ops.render.render(write_still=True)
           # Second lower perspective view.
           scene.render.filepath="preview_service/render/service-road-perspective.png"
-          cam.location=(85,-105,48); cam.rotation_euler=(target-cam.location).to_track_quat("-Z","Y").to_euler()
+          cam.location=(15,-105,55); cam.rotation_euler=(target-cam.location).to_track_quat("-Z","Y").to_euler()
           cam.data.type="PERSP"; cam.data.lens=48
           bpy.ops.render.render(write_still=True)
           print("Objects placed:",len(bpy.context.scene.objects))
