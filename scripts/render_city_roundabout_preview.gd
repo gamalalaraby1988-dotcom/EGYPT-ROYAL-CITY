@@ -232,7 +232,7 @@ func _render() -> void:
 				edge_mesh.size = Vector3(0.16, 0.025, 103.6)
 				edge.mesh = edge_mesh
 				edge.material_override = white_material
-				edge.position = Vector3(edge_x, 0.067, connector_z + (connector_z < ROUNDABOUT_Z ? 15.0 : -15.0))
+				edge.position = Vector3(edge_x, 0.067, connector_z + (15.0 if connector_z < ROUNDABOUT_Z else -15.0))
 				root.add_child(edge)
 		if yellow_material != null:
 			for dash_index in range(5):
