@@ -1,0 +1,103 @@
+name: Inspect City Geometry Components
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-city-geometry-components.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  geometry:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout city project with LFS assets
+        uses: actions/checkout@v4
+        with:
+          ref: feature/godot-compatible-ocean
+          lfs: true
+
+      - name: Install Blender and headless graphics libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender libegl1 libgl1 libgl1-mesa-dri libegl-mesa0 libglib2.0-0
+
+      - name: Extract connected geometry components
+        shell: bash
+        run: |
+          cat > /tmp/inspect_components.py <<'PY'
+          import bpy, csv, os
+          from mathutils import Vector
+          src = os.path.abspath("assets/models/city/downtown_district.glb")
+          out = os.path.abspath("city-geometry")
+          os.makedirs(out, exist_ok=True)
+          bpy.ops.object.select_all(action='SELECT')
+          bpy.ops.object.delete(use_global=False)
+          bpy.ops.import_scene.gltf(filepath=src)
+          rows = []
+          meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
+          for obj in meshes:
+              me = obj.data
+              if not me.vertices or not me.polygons:
+                  continue
+              parent = list(range(len(me.vertices)))
+              def find(x):
+                  while parent[x] != x:
+                      parent[x] = parent[parent[x]]
+                      x = parent[x]
+                  return x
+              def union(a,b):
+                  a,b=find(a),find(b)
+                  if a != b: parent[b]=a
+              for poly in me.polygons:
+                  vs=list(poly.vertices)
+                  for i in range(1,len(vs)):
+                      union(vs[0],vs[i])
+              groups={}
+              for v in me.vertices:
+                  groups.setdefault(find(v.index), []).append(v.index)
+              faces_by_root={}
+              for poly in me.polygons:
+                  root=find(poly.vertices[0])
+                  faces_by_root.setdefault(root, []).append(poly)
+              for root, verts in groups.items():
+                  faces=faces_by_root.get(root, [])
+                  if not faces: continue
+                  used_mats=sorted(set(p.material_index for p in faces))
+                  coords=[obj.matrix_world @ me.vertices[i].co for i in verts]
+                  lo=[min(v[k] for v in coords) for k in range(3)]
+                  hi=[max(v[k] for v in coords) for k in range(3)]
+                  dims=[hi[k]-lo[k] for k in range(3)]
+                  cx,cy,cz=[(lo[k]+hi[k])/2 for k in range(3)]
+                  for mi in used_mats:
+                      mat=obj.material_slots[mi].material if mi < len(obj.material_slots) else None
+                      matname=mat.name if mat else "(no material)"
+                      face_count=sum(1 for p in faces if p.material_index==mi)
+                      rows.append({
+                        "object":obj.name,"material":matname,"component_root":root,
+                        "vertices":len(verts),"faces":face_count,
+                        "center_x":cx,"center_y":cy,"center_z":cz,
+                        "min_x":lo[0],"min_y":lo[1],"min_z":lo[2],
+                        "max_x":hi[0],"max_y":hi[1],"max_z":hi[2],
+                        "size_x":dims[0],"size_y":dims[1],"size_z":dims[2]
+                      })
+          fields=list(rows[0].keys()) if rows else ["object","material","component_root","vertices","faces","center_x","center_y","center_z","min_x","min_y","min_z","max_x","max_y","max_z","size_x","size_y","size_z"]
+          with open(os.path.join(out,"connected-components.csv"),"w",newline="",encoding="utf-8") as f:
+              w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(rows)
+          focus=[r for r in rows if any(t in r["material"].lower() for t in ("car","bench","seat","vehicle","wood"))]
+          with open(os.path.join(out,"focus-components.csv"),"w",newline="",encoding="utf-8") as f:
+              w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(focus)
+          print("Mesh objects:",len(meshes),"connected component/material rows:",len(rows),"focus rows:",len(focus))
+          print("No source GLB was modified.")
+          PY
+          blender -b -t 4 --python /tmp/inspect_components.py
+
+      - name: Upload geometry component reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: egypt-royal-city-connected-geometry
+          path: city-geometry/
+          if-no-files-found: error
+          retention-days: 14
