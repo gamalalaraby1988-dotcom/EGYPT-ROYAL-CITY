@@ -58,13 +58,12 @@ jobs:
               new=[o for o in bpy.context.scene.objects if o not in before]
               new_set=set(new)
               roots=[o for o in new if o.parent not in new_set]
-              empt=bpy.data.objects.new(a["title"],None); bpy.context.collection.objects.link(empt)
-              empt.location=loc; empt.rotation_euler[2]=rot; empt.scale=(scale,scale,scale)
-              from mathutils import Matrix
+              from mathutils import Matrix, Vector
+              delta=Matrix.Translation(Vector(loc)) @ Matrix.Rotation(rot,4,'Z') @ Matrix.Diagonal((scale,scale,scale,1))
               for o in roots:
-                  o.parent=empt
-                  o.matrix_parent_inverse=Matrix.Identity(4)
-              return empt
+                  o.matrix_world=delta @ o.matrix_world
+              print("PLACED",a["title"],"roots",len(roots),"at",loc)
+              return roots[0] if roots else None
           def find(key):
               return next((a for a in chosen if key.lower() in a["title"].lower()),None)
           # Wide simple ground pad to frame the preview; the city kit road remains the central continuous spine.
