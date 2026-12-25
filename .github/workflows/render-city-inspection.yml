@@ -19,10 +19,10 @@ jobs:
           ref: feature/godot-compatible-ocean
           lfs: true
 
-      - name: Install Blender
+      - name: Install Blender and headless graphics libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1 libgl1-mesa-dri libegl-mesa0 libglib2.0-0
           blender -b --python-expr "import numpy; print('NUMPY_OK', numpy.__version__)"
 
       - name: Render overview and top view
@@ -71,11 +71,9 @@ jobs:
                   data.lens = lens
               scene.camera = cam
               return cam
-          # top-down orthographic plan
           camera("InspectionTop", (center.x, center.y, hi.z + span*1.8), center, ortho=max(size.x, size.y)*1.18)
           scene.render.filepath = os.path.join(out, "city_top_view.png")
           bpy.ops.render.render(write_still=True)
-          # elevated oblique overview
           camera("InspectionOverview", (center.x + span*1.15, center.y - span*1.45, center.z + span*1.2), center, lens=48)
           scene.render.filepath = os.path.join(out, "city_overview.png")
           bpy.ops.render.render(write_still=True)
