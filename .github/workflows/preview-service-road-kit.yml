@@ -93,8 +93,8 @@ jobs:
                       for z in [-34,-18,-2,14,30,46]:
                           add_asset(a,(x,0,z),0,1)
           # Camera and render.
-          scene=bpy.context.scene; scene.render.engine="BLENDER_EEVEE"
-          scene.render.resolution_x=1800; scene.render.resolution_y=1100; scene.render.resolution_percentage=100
+          scene=bpy.context.scene; scene.render.engine="CYCLES"; scene.cycles.device="CPU"; scene.cycles.samples=8
+          scene.render.resolution_x=1600; scene.render.resolution_y=1000; scene.render.resolution_percentage=65
           scene.render.image_settings.file_format="PNG"; scene.render.filepath="preview_service/render/service-road-aerial.png"
           scene.world.color=(0.22,0.22,0.22)
           bpy.ops.object.light_add(type="AREA", location=(0,70,85))
