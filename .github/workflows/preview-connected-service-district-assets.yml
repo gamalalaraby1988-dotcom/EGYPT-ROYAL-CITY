@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - preview/connected-service-district-assets
+      - preview/connected-service-district-assets-v2
     paths:
       - .github/workflows/preview-connected-service-district-assets.yml
   workflow_dispatch:
