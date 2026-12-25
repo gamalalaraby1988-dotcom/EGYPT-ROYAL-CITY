@@ -219,20 +219,20 @@ func _render() -> void:
 		var connector := MeshInstance3D.new()
 		connector.name = "OriginalStyleRoadConnector"
 		var road_surface := BoxMesh.new()
-		road_surface.size = Vector3(24.0, 0.08, 74.0)
+		road_surface.size = Vector3(24.0, 0.08, 104.0)
 		connector.mesh = road_surface
 		connector.material_override = asphalt_material
-		connector.position = Vector3(0.0, 0.015, connector_z)
+		connector.position = Vector3(0.0, 0.015, connector_z + (connector_z < ROUNDABOUT_Z ? 15.0 : -15.0))
 		root.add_child(connector)
 		if white_material != null:
 			for edge_x in [-11.55, 11.55]:
 				var edge := MeshInstance3D.new()
 				edge.name = "OriginalWhiteRoadEdge"
 				var edge_mesh := BoxMesh.new()
-				edge_mesh.size = Vector3(0.16, 0.025, 73.6)
+				edge_mesh.size = Vector3(0.16, 0.025, 103.6)
 				edge.mesh = edge_mesh
 				edge.material_override = white_material
-				edge.position = Vector3(edge_x, 0.067, connector_z)
+				edge.position = Vector3(edge_x, 0.067, connector_z + (connector_z < ROUNDABOUT_Z ? 15.0 : -15.0))
 				root.add_child(edge)
 		if yellow_material != null:
 			for dash_index in range(5):
@@ -252,20 +252,20 @@ func _render() -> void:
 		var horizontal := MeshInstance3D.new()
 		horizontal.name = "OriginalStyleRoadConnector_EastWest"
 		var horizontal_surface := BoxMesh.new()
-		horizontal_surface.size = Vector3(90.0, 0.08, 24.0)
+		horizontal_surface.size = Vector3(110.0, 0.08, 24.0)
 		horizontal.mesh = horizontal_surface
 		horizontal.material_override = asphalt_material
-		horizontal.position = Vector3(side * 108.0, 0.015, ROUNDABOUT_Z)
+		horizontal.position = Vector3(side * 98.0, 0.015, ROUNDABOUT_Z)
 		root.add_child(horizontal)
 		if white_material != null:
 			for edge_z in [-11.55, 11.55]:
 				var horizontal_edge := MeshInstance3D.new()
 				horizontal_edge.name = "OriginalWhiteRoadEdge_EastWest"
 				var horizontal_edge_mesh := BoxMesh.new()
-				horizontal_edge_mesh.size = Vector3(89.6, 0.025, 0.16)
+				horizontal_edge_mesh.size = Vector3(109.6, 0.025, 0.16)
 				horizontal_edge.mesh = horizontal_edge_mesh
 				horizontal_edge.material_override = white_material
-				horizontal_edge.position = Vector3(side * 108.0, 0.067, ROUNDABOUT_Z + edge_z)
+				horizontal_edge.position = Vector3(side * 98.0, 0.067, ROUNDABOUT_Z + edge_z)
 				root.add_child(horizontal_edge)
 		if yellow_material != null:
 			for dash_index in range(5):
