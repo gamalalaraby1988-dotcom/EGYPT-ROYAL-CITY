@@ -5,9 +5,70 @@ const BEACH_SCENE := preload("res://assets/models/beach/beach-with-waves-strip.g
 const ROUNDABOUT_SCENE := preload("res://assets/models/roundabout/roundabout.glb")
 const BEACH_COUNT := 12
 const BEACH_WIDTH := 24.0
+const CITY_SCALE := 0.85
+const BACK_CITY_Z := -570.0
+const ROUNDABOUT_Z := -285.0
 
 func _initialize() -> void:
 	call_deferred("_render")
+
+func _make_material(color: Color, roughness: float = 0.9) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	return material
+
+func _add_box(parent: Node3D, node_name: String, position: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var box := BoxMesh.new()
+	box.size = size
+	mesh_instance.mesh = box
+	mesh_instance.material_override = material
+	mesh_instance.position = position
+	parent.add_child(mesh_instance)
+	return mesh_instance
+
+func _add_service_areas(root: Node3D) -> void:
+	var asphalt := _make_material(Color(0.12, 0.13, 0.14))
+	var concrete := _make_material(Color(0.58, 0.59, 0.56))
+	var white := _make_material(Color(0.92, 0.92, 0.86))
+	var canopy_roof := _make_material(Color(0.86, 0.84, 0.76))
+	var fuel_red := _make_material(Color(0.72, 0.12, 0.08))
+	var glass_blue := _make_material(Color(0.12, 0.34, 0.43), 0.35)
+	var shop_wall := _make_material(Color(0.78, 0.73, 0.63))
+	var green := _make_material(Color(0.20, 0.42, 0.22))
+
+	# Service lots sit outside the imported district footprint, leaving all streets clear.
+	_add_box(root, "FuelStationServiceLot", Vector3(-250.0, -0.02, ROUNDABOUT_Z), Vector3(112.0, 0.12, 104.0), asphalt)
+	_add_box(root, "FuelStationConcreteApron", Vector3(-250.0, 0.055, ROUNDABOUT_Z - 34.0), Vector3(92.0, 0.06, 28.0), concrete)
+	_add_box(root, "FuelStationStore", Vector3(-287.0, 5.0, ROUNDABOUT_Z + 22.0), Vector3(30.0, 10.0, 26.0), shop_wall)
+	_add_box(root, "FuelStationStoreGlass", Vector3(-287.0, 5.0, ROUNDABOUT_Z + 8.7), Vector3(22.0, 5.0, 0.25), glass_blue)
+	_add_box(root, "FuelStationCanopy", Vector3(-238.0, 8.0, ROUNDABOUT_Z - 20.0), Vector3(62.0, 2.0, 32.0), canopy_roof)
+	for x_offset in [-27.0, 27.0]:
+		for z_offset in [-32.0, -8.0]:
+			_add_box(root, "FuelStationCanopyPillar", Vector3(-238.0 + x_offset, 4.0, ROUNDABOUT_Z - 20.0 + z_offset), Vector3(1.4, 8.0, 1.4), white)
+	for x_offset in [-18.0, 0.0, 18.0]:
+		_add_box(root, "FuelPumpBase", Vector3(-238.0 + x_offset, 1.1, ROUNDABOUT_Z - 20.0), Vector3(3.0, 2.2, 3.0), fuel_red)
+		_add_box(root, "FuelPumpDisplay", Vector3(-238.0 + x_offset, 2.5, ROUNDABOUT_Z - 20.0), Vector3(2.2, 1.0, 0.45), white)
+
+	# A marked parking area and two modest service shops on the opposite side.
+	_add_box(root, "PublicParkingLot", Vector3(250.0, -0.02, ROUNDABOUT_Z), Vector3(112.0, 0.12, 104.0), asphalt)
+	_add_box(root, "ParkingEntryApron", Vector3(250.0, 0.055, ROUNDABOUT_Z + 42.0), Vector3(100.0, 0.06, 18.0), concrete)
+	for index in range(9):
+		var x := 205.0 + float(index) * 11.0
+		_add_box(root, "ParkingBayLine", Vector3(x, 0.09, ROUNDABOUT_Z - 8.0), Vector3(0.35, 0.06, 34.0), white)
+	_add_box(root, "ParkingRearLine", Vector3(249.0, 0.09, ROUNDABOUT_Z - 25.0), Vector3(98.0, 0.06, 0.35), white)
+	_add_box(root, "ParkingFrontLine", Vector3(249.0, 0.09, ROUNDABOUT_Z + 9.0), Vector3(98.0, 0.06, 0.35), white)
+
+	for shop_index in range(2):
+		var shop_x := 224.0 + float(shop_index) * 54.0
+		_add_box(root, "ServiceShop_%02d" % shop_index, Vector3(shop_x, 5.0, ROUNDABOUT_Z - 43.0), Vector3(34.0, 10.0, 22.0), shop_wall)
+		_add_box(root, "ServiceShopWindow_%02d" % shop_index, Vector3(shop_x, 5.0, ROUNDABOUT_Z - 54.2), Vector3(24.0, 5.0, 0.25), glass_blue)
+
+	# Small landscaped islands soften the hard edges of both service areas.
+	for x in [-296.0, -204.0, 204.0, 296.0]:
+		_add_box(root, "ServiceGreenIsland", Vector3(x, 0.12, ROUNDABOUT_Z + 45.0), Vector3(7.0, 0.25, 12.0), green)
 
 func _render() -> void:
 	var city_packed := load("res://scenes/main.tscn") as PackedScene
@@ -26,23 +87,21 @@ func _render() -> void:
 
 	var district := CITY_SCENE.instantiate() as Node3D
 	district.name = "DowntownDistrict360_Front"
+	district.scale = Vector3.ONE * CITY_SCALE
 	root.add_child(district)
 
-	# Reuse the same imported city scene behind the roundabout.
+	# Reuse the same imported city scene behind the roundabout at the same 15% reduction.
 	var district_back := CITY_SCENE.instantiate() as Node3D
 	district_back.name = "DowntownDistrict360_Back"
-	district_back.position = Vector3(0.0, 0.0, -600.0)
+	district_back.scale = Vector3.ONE * CITY_SCALE
+	district_back.position = Vector3(0.0, 0.0, BACK_CITY_Z)
 	root.add_child(district_back)
 
-	# Put the roundabout in the centered gap behind the first city.
 	var roundabout := ROUNDABOUT_SCENE.instantiate() as Node3D
 	roundabout.name = "CentralRoundaboutPreview"
-	# Enlarge the 35 m source model so the plaza reads clearly between the 360 m city tiles.
 	roundabout.scale = Vector3(6.0, 1.0, 6.0)
 	root.add_child(roundabout)
 
-	# Imported GLBs can have geometry far away from their root origin.
-	# Recenter the actual mesh bounds and place the bottom on the road plane.
 	var bounds := AABB()
 	var found_mesh := false
 	for node in roundabout.find_children("*", "MeshInstance3D", true, false):
@@ -61,15 +120,11 @@ func _render() -> void:
 		return
 	roundabout.position -= Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)
 	roundabout.position.y = 0.04
-	roundabout.position.z = -300.0
+	roundabout.position.z = ROUNDABOUT_Z
 	print("CENTRAL_ROUNDABOUT_BOUNDS=", bounds)
 
-	# Short asphalt connectors close the gaps between each city tile
-	# and the roundabout arms without changing either imported city model.
-	var connector_material := StandardMaterial3D.new()
-	connector_material.albedo_color = Color(0.105, 0.115, 0.125)
-	connector_material.roughness = 0.94
-	for connector_z in [-187.0, -413.0]:
+	var connector_material := _make_material(Color(0.105, 0.115, 0.125), 0.94)
+	for connector_z in [-166.5, -403.5]:
 		var connector_mesh := BoxMesh.new()
 		connector_mesh.size = Vector3(24.0, 0.08, 32.0)
 		var connector := MeshInstance3D.new()
@@ -78,6 +133,8 @@ func _render() -> void:
 		connector.material_override = connector_material
 		connector.position = Vector3(0.0, 0.015, connector_z)
 		root.add_child(connector)
+
+	_add_service_areas(root)
 
 	for index in range(BEACH_COUNT):
 		var beach := BEACH_SCENE.instantiate() as Node3D
@@ -120,12 +177,12 @@ func _render() -> void:
 	root.add_child(sun)
 
 	var camera := Camera3D.new()
-	camera.position = Vector3(0.0, 1240.0, -300.0)
+	camera.position = Vector3(0.0, 1240.0, ROUNDABOUT_Z)
 	camera.fov = 42.0
 	camera.far = 2600.0
 	camera.current = true
 	root.add_child(camera)
-	camera.look_at(Vector3(0.0, 0.0, -300.0), Vector3.FORWARD)
+	camera.look_at(Vector3(0.0, 0.0, ROUNDABOUT_Z), Vector3.FORWARD)
 
 	await process_frame
 	await process_frame
