@@ -20,14 +20,14 @@ jobs:
         uses: actions/checkout@v4
         with:
           lfs: true
-      - name: Verify city GLB and list road-like meshes
+      - name: Verify city GLB and inspect road surface materials
         run: |
           set -euo pipefail
           test "$(head -c 4 assets/models/city/downtown_district.glb)" = "glTF"
           python3 scripts/inspect_glb_roads.py
-      - name: Upload road inventory
+      - name: Upload road surface report
         uses: actions/upload-artifact@v4
         with:
-          name: city-glb-road-inventory
-          path: city_road_candidates.txt
+          name: city-road-surface-materials
+          path: city_road_surface_layers.txt
           retention-days: 14
