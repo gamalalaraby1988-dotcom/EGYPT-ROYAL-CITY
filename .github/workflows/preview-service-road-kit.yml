@@ -1,0 +1,118 @@
+name: Build Separate Service Road Preview From Coherent CC0 Kit
+on:
+  push:
+    branches:
+      - preview/assembled-between-cities-service-road
+    paths:
+      - .github/workflows/preview-service-road-kit.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download coherent city kit
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          python -m pip install --quiet requests
+          mkdir -p preview_service/assets preview_service/render
+          python - <<'PY'
+          import requests, json, pathlib
+          base=pathlib.Path("preview_service/assets")
+          data=requests.get("https://3dassets.dev/api/v1/packs/voxel-city-districts",timeout=60).json()["data"]
+          (base/"manifest.json").write_text(json.dumps(data,indent=2))
+          wanted=["Road Straight","Corner Cafe","Department Store","Supermarket","Petrol Canopy",
+                  "Restaurant Terrace","Town Hall","Bus Depot","Streetlight","Bench","Tree",
+                  "Parking","Shopfront","Fire Station","Clinic"]
+          chosen=[]
+          for key in wanted:
+              matches=[a for a in data["assets"] if key.lower() in a["title"].lower()]
+              if matches:
+                  a=matches[0]; chosen.append(a)
+                  r=requests.get(a["cdnUrl"],timeout=60); r.raise_for_status()
+                  (base/(a["id"]+".glb")).write_bytes(r.content)
+                  print(a["title"],a["id"],len(r.content),a["stats"].get("sizeMeters"))
+              else: print("NOT FOUND:",key)
+          (base/"chosen.json").write_text(json.dumps(chosen,indent=2))
+          print("Downloaded",len(chosen),"assets")
+          PY
+      - name: Assemble a continuous service boulevard
+        run: |
+          cat > preview_service/render/build.py <<'PY'
+          import bpy, json, pathlib, math
+          from mathutils import Vector
+          root=pathlib.Path("preview_service/assets")
+          bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
+          chosen=json.loads((root/"chosen.json").read_text())
+          imported={}
+          def add_asset(a, loc, rot=0, scale=1):
+              p=root/(str(a["id"])+".glb")
+              before=set(bpy.context.scene.objects)
+              bpy.ops.import_scene.gltf(filepath=str(p))
+              new=[o for o in bpy.context.scene.objects if o not in before]
+              empt=bpy.data.objects.new(a["title"],None); bpy.context.collection.objects.link(empt)
+              for o in new:
+                  o.parent=empt
+              empt.location=loc; empt.rotation_euler[2]=rot; empt.scale=(scale,scale,scale)
+              return empt
+          def find(key):
+              return next((a for a in chosen if key.lower() in a["title"].lower()),None)
+          # Wide simple ground pad to frame the preview; the city kit road remains the central continuous spine.
+          bpy.ops.mesh.primitive_plane_add(size=150, location=(0,0,-0.18))
+          ground=bpy.context.object; ground.name="Preview ground"
+          mat=bpy.data.materials.new("neutral preview ground"); mat.diffuse_color=(0.22,0.27,0.22,1); ground.data.materials.append(mat)
+          road=find("Road Straight")
+          if road:
+              for i in range(11): add_asset(road,(-40+i*8,0,0))
+          # Buildings alternate along both sides, keeping a clear frontage and access to the central road.
+          building_keys=["Corner Cafe","Department Store","Supermarket","Town Hall","Fire Station","Clinic","Bus Depot"]
+          z_positions=[-32,-20,-8,8,20,32,44]
+          for i,z in enumerate(z_positions):
+              key=building_keys[i%len(building_keys)]
+              a=find(key)
+              if a:
+                  add_asset(a,(-13,0,z),math.pi/2)
+                  if i%2==0:
+                      add_asset(a,(13,0,z),-math.pi/2,0.92)
+          # Petrol station and restaurant services sit in a side forecourt, not on the through-road.
+          a=find("Petrol Canopy")
+          if a: add_asset(a,(25,0,-23),math.pi/2,1.35)
+          a=find("Restaurant Terrace")
+          if a: add_asset(a,(-24,0,24),-math.pi/2,1.0)
+          # Repeated streetscape props in matching kit style.
+          for key, xs in [("Streetlight",[-7,7]),("Bench",[-9,9]),("Tree",[-10,10])]:
+              a=find(key)
+              if a:
+                  for x in xs:
+                      for z in [-34,-18,-2,14,30,46]:
+                          add_asset(a,(x,0,z),0,1)
+          # Camera and render.
+          scene=bpy.context.scene; scene.render.engine="BLENDER_EEVEE_NEXT"
+          scene.render.resolution_x=1800; scene.render.resolution_y=1100; scene.render.resolution_percentage=100
+          scene.render.image_settings.file_format="PNG"; scene.render.filepath="preview_service/render/service-road-aerial.png"
+          scene.world.color=(0.22,0.22,0.22)
+          bpy.ops.object.light_add(type="AREA", location=(0,70,85))
+          light=bpy.context.object; light.data.energy=18000; light.data.shape="DISK"; light.data.size=70
+          bpy.ops.object.camera_add(location=(65,-90,115))
+          cam=bpy.context.object; target=Vector((0,0,5)); cam.rotation_euler=(target-cam.location).to_track_quat("-Z","Y").to_euler()
+          cam.data.type="ORTHO"; cam.data.ortho_scale=125; scene.camera=cam
+          bpy.ops.render.render(write_still=True)
+          # Second lower perspective view.
+          scene.render.filepath="preview_service/render/service-road-perspective.png"
+          cam.location=(85,-105,48); cam.rotation_euler=(target-cam.location).to_track_quat("-Z","Y").to_euler()
+          cam.data.type="PERSP"; cam.data.lens=48
+          bpy.ops.render.render(write_still=True)
+          print("Objects placed:",len(bpy.context.scene.objects))
+          PY
+          blender -b --python preview_service/render/build.py
+      - name: Upload independent preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: egypt-royal-city-service-road-preview
+          path: preview_service/
+          if-no-files-found: warn
