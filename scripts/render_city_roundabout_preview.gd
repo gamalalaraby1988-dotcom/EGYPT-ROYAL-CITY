@@ -31,7 +31,7 @@ func _render() -> void:
 	# Reuse the same imported city scene behind the roundabout.
 	var district_back := CITY_SCENE.instantiate() as Node3D
 	district_back.name = "DowntownDistrict360_Back"
-	district_back.position = Vector3(0.0, 0.0, -420.0)
+	district_back.position = Vector3(0.0, 0.0, -460.0)
 	root.add_child(district_back)
 
 	# Put the roundabout in the centered gap behind the first city.
@@ -59,7 +59,7 @@ func _render() -> void:
 		return
 	roundabout.position -= Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)
 	roundabout.position.y = 0.04
-	roundabout.position.z = -210.0
+	roundabout.position.z = -230.0
 	print("CENTRAL_ROUNDABOUT_BOUNDS=", bounds)
 
 	# Short asphalt connectors close the gaps between each city tile
@@ -67,7 +67,7 @@ func _render() -> void:
 	var connector_material := StandardMaterial3D.new()
 	connector_material.albedo_color = Color(0.105, 0.115, 0.125)
 	connector_material.roughness = 0.94
-	for connector_z in [-186.0, -234.0]:
+	for connector_z in [-186.0, -274.0]:
 		var connector_mesh := BoxMesh.new()
 		connector_mesh.size = Vector3(11.8, 0.08, 12.0)
 		var connector := MeshInstance3D.new()
@@ -118,12 +118,12 @@ func _render() -> void:
 	root.add_child(sun)
 
 	var camera := Camera3D.new()
-	camera.position = Vector3(0.0, 760.0, -920.0)
-	camera.fov = 58.0
-	camera.far = 2200.0
+	camera.position = Vector3(0.0, 1120.0, -230.0)
+	camera.fov = 62.0
+	camera.far = 2600.0
 	camera.current = true
 	root.add_child(camera)
-	camera.look_at(Vector3(0.0, 0.0, -210.0), Vector3.UP)
+	camera.look_at(Vector3(0.0, 0.0, -230.0), Vector3.FORWARD)
 
 	await process_frame
 	await process_frame
