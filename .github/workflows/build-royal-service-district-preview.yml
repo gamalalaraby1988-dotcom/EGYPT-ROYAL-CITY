@@ -32,6 +32,7 @@ jobs:
           mkdir -p preview_assets preview
           curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/royal-palace.glb" -o preview_assets/royal-palace.glb
           curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/hospital-building.glb" -o preview_assets/hospital-building.glb
+          curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/hotel-building.glb" -o preview_assets/hotel-building.glb
           curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/modern-gas-station.glb" -o preview_assets/modern-gas-station.glb
           curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/modern-office-building.glb" -o preview_assets/modern-office-building.glb
           curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/supermarket-building.glb" -o preview_assets/supermarket-building.glb
@@ -52,8 +53,8 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           files = sorted(Path("preview_assets").glob("*.glb"))
-          if len(files) != 19:
-              raise SystemExit(f"Expected 19 GLB files, found {len(files)}")
+          if len(files) != 20:
+              raise SystemExit(f"Expected 20 GLB files, found {len(files)}")
           for path in files:
               data = path.read_bytes()
               if len(data) < 1024 or data[:4] != b"glTF":
