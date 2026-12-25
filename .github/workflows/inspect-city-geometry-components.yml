@@ -22,7 +22,7 @@ jobs:
       - name: Install Blender and headless graphics libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender libegl1 libgl1 libgl1-mesa-dri libegl-mesa0 libglib2.0-0
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1 libgl1-mesa-dri libegl-mesa0 libglib2.0-0
 
       - name: Extract connected geometry components
         shell: bash
@@ -92,7 +92,7 @@ jobs:
           print("Mesh objects:",len(meshes),"connected component/material rows:",len(rows),"focus rows:",len(focus))
           print("No source GLB was modified.")
           PY
-          blender -b -t 4 --python /tmp/inspect_components.py
+          PYTHONPATH=/usr/lib/python3/dist-packages blender -b -t 4 --python /tmp/inspect_components.py
 
       - name: Upload geometry component reports
         uses: actions/upload-artifact@v4
