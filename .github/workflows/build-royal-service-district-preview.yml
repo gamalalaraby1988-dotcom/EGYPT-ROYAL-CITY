@@ -41,11 +41,19 @@ jobs:
           curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/modern-school-building.glb" -o preview_assets/modern-school-building.glb
           curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/modern-shopping-mall.glb" -o preview_assets/modern-shopping-mall.glb
           curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/modern-library-building.glb" -o preview_assets/modern-library-building.glb
+          curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/city-park-diorama.glb" -o preview_assets/city-park-diorama.glb
+          curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/outdoor-parking-lot.glb" -o preview_assets/outdoor-parking-lot.glb
+          curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/ancient-egyptian-obelisk.glb" -o preview_assets/ancient-egyptian-obelisk.glb
+          curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/great-sphinx-statue.glb" -o preview_assets/great-sphinx-statue.glb
+          curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/anubis-statue.glb" -o preview_assets/anubis-statue.glb
+          curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/ancient-egyptian-pharaoh.glb" -o preview_assets/ancient-egyptian-pharaoh.glb
+          curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/abu-simbel-temple.glb" -o preview_assets/abu-simbel-temple.glb
+          curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/ancient-egyptian-temple.glb" -o preview_assets/ancient-egyptian-temple.glb
           python3 - <<'PY'
           from pathlib import Path
           files = sorted(Path("preview_assets").glob("*.glb"))
-          if len(files) != 11:
-              raise SystemExit(f"Expected 11 GLB files, found {len(files)}")
+          if len(files) != 19:
+              raise SystemExit(f"Expected 19 GLB files, found {len(files)}")
           for path in files:
               data = path.read_bytes()
               if len(data) < 1024 or data[:4] != b"glTF":
