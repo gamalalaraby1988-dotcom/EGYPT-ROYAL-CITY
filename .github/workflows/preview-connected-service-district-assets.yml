@@ -31,6 +31,23 @@ jobs:
           r.raise_for_status()
           soup = BeautifulSoup(r.text, "html.parser")
           candidates = []
+          # itch.io exposes the upload id on its download control; resolve it through the official Wharf API.
+          upload_ids = set(re.findall(r'data-upload_id=["\\'](\\d+)["\\']', r.text))
+          upload_ids.update(re.findall(r'"upload_id"\\s*:\\s*(\\d+)', r.text))
+          for upload_id in upload_ids:
+              try:
+                  api = s.post("https://itch.io/api/1/x/wharf/download",
+                               data={"upload_id": upload_id}, timeout=45)
+                  if api.ok:
+                      payload = api.json()
+                      url = payload.get("url")
+                      if url:
+                          q = s.get(url, allow_redirects=True, timeout=120)
+                          if q.ok and q.content[:2] == b"PK":
+                              open("preview/source/Algriffin_Urban_District_Free_Sample.zip","wb").write(q.content)
+                              break
+              except Exception:
+                  pass
           for a in soup.select("a[href]"):
               href = a.get("href", "")
               if "/file/" in href or "/download/" in href:
