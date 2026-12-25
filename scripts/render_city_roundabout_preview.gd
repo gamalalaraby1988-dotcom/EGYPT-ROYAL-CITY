@@ -225,6 +225,39 @@ func _render() -> void:
 				dash.position = Vector3(0.0, 0.068, connector_z - 28.0 + float(dash_index) * 14.0)
 				root.add_child(dash)
 
+
+	# Complete the east-west pair of roundabout exits to the outer edges of the central zone.
+	# These links use the same original city asphalt and road-marking materials.
+	for side in [-1.0, 1.0]:
+		var horizontal := MeshInstance3D.new()
+		horizontal.name = "OriginalStyleRoadConnector_EastWest"
+		var horizontal_surface := BoxMesh.new()
+		horizontal_surface.size = Vector3(90.0, 0.08, 24.0)
+		horizontal.mesh = horizontal_surface
+		horizontal.material_override = asphalt_material
+		horizontal.position = Vector3(side * 108.0, 0.015, ROUNDABOUT_Z)
+		root.add_child(horizontal)
+		if white_material != null:
+			for edge_z in [-11.55, 11.55]:
+				var horizontal_edge := MeshInstance3D.new()
+				horizontal_edge.name = "OriginalWhiteRoadEdge_EastWest"
+				var horizontal_edge_mesh := BoxMesh.new()
+				horizontal_edge_mesh.size = Vector3(89.6, 0.025, 0.16)
+				horizontal_edge.mesh = horizontal_edge_mesh
+				horizontal_edge.material_override = white_material
+				horizontal_edge.position = Vector3(side * 108.0, 0.067, ROUNDABOUT_Z + edge_z)
+				root.add_child(horizontal_edge)
+		if yellow_material != null:
+			for dash_index in range(5):
+				var horizontal_dash := MeshInstance3D.new()
+				horizontal_dash.name = "OriginalYellowCenterDash_EastWest"
+				var horizontal_dash_mesh := BoxMesh.new()
+				horizontal_dash_mesh.size = Vector3(2.8, 0.025, 0.14)
+				horizontal_dash.mesh = horizontal_dash_mesh
+				horizontal_dash.material_override = yellow_material
+				horizontal_dash.position = Vector3(side * (72.0 + float(dash_index) * 16.0), 0.068, ROUNDABOUT_Z)
+				root.add_child(horizontal_dash)
+
 	_add_service_areas(root)
 
 	for index in range(BEACH_COUNT):
