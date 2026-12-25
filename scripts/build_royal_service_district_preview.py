@@ -48,7 +48,7 @@ def plane(name, location, dimensions, mat):
     return box(name, location, (dimensions[0], dimensions[1], 0.35), mat, 0.12)
 
 # Neutral site base and an independent road network for this proposal.
-plane("District base", (0, 0, -0.28), (470, 370), ground_mat)
+plane("District base", (0, 0, -0.28), (500, 430), ground_mat)
 plane("Royal palace forecourt", (0, 36, -0.02), (150, 132), paving_mat)
 plane("Hospital forecourt", (-142, -35, -0.01), (92, 78), paving_mat)
 plane("Commercial forecourt", (130, 82, -0.01), (110, 70), paving_mat)
@@ -127,6 +127,17 @@ placements.append(import_scaled("modern-police-station.glb", "Police_Station", (
 placements.append(import_scaled("modern-school-building.glb", "Modern_School", (68, -70), 20.0, math.radians(-90)))
 placements.append(import_scaled("modern-shopping-mall.glb", "Shopping_Mall", (145, -5), 24.0, math.radians(90)))
 placements.append(import_scaled("modern-library-building.glb", "City_Library", (-190, -92), 17.0, math.radians(90)))
+
+# Added public realm and Egyptian heritage zone, still isolated from the source city.
+placements.append(import_scaled("city-park-diorama.glb", "Royal_Public_Park", (-125, 190), 18.0, 0.0))
+placements.append(import_scaled("outdoor-parking-lot.glb", "Public_Outdoor_Parking", (130, 190), 8.0, 0.0))
+placements.append(import_scaled("ancient-egyptian-obelisk.glb", "Egyptian_Obelisk", (-58, 178), 34.0, 0.0))
+placements.append(import_scaled("great-sphinx-statue.glb", "Great_Sphinx", (60, 178), 10.0, 0.0))
+placements.append(import_scaled("anubis-statue.glb", "Anubis_Statue", (-105, -185), 9.0, math.radians(90)))
+placements.append(import_scaled("ancient-egyptian-pharaoh.glb", "Pharaoh_Statue", (-48, -185), 10.0, math.radians(-90)))
+placements.append(import_scaled("abu-simbel-temple.glb", "Abu_Simbel_Temple", (105, -190), 22.0, math.radians(180)))
+placements.append(import_scaled("ancient-egyptian-temple.glb", "Egyptian_Temple", (0, 220), 30.0, 0.0))
+
 
 # A few landscaped islands and parking pads to make the district legible.
 for name, loc, dims in [
