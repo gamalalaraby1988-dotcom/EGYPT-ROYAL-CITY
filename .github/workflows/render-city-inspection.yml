@@ -2,6 +2,9 @@ name: Render City Inspection Views
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/render-city-inspection.yml"
 
 permissions:
   contents: read
