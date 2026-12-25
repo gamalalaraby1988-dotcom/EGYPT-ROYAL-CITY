@@ -62,7 +62,7 @@ func root_add_station(root: Node3D, gas_station: Node3D) -> void:
 			first_scaled = false
 		else:
 			scaled_bounds = scaled_bounds.merge(mesh_bounds)
-	gas_station.position += Vector3(-105.0 - scaled_bounds.get_center().x, -scaled_bounds.position.y, (ROUNDABOUT_Z + 70.0) - scaled_bounds.get_center().z)
+	gas_station.position += Vector3(105.0 - scaled_bounds.get_center().x, -scaled_bounds.position.y, (ROUNDABOUT_Z - 60.0) - scaled_bounds.get_center().z)
 	print("ORIGINAL_GAS_STATION_BOUNDS=", bounds, " FIT_SCALE=", fit_scale, " FINAL_BOUNDS=", scaled_bounds)
 
 func _add_service_areas(root: Node3D) -> void:
@@ -75,10 +75,19 @@ func _add_service_areas(root: Node3D) -> void:
 	var shop_wall := _make_material(Color(0.78, 0.73, 0.63))
 	var green := _make_material(Color(0.20, 0.42, 0.22))
 
-	# Place the original gas-station GLB in the northwest service pocket between the two city districts, beside (not on) the north-south road.
+	# Place the original gas-station GLB at the red-marked northeast pocket beside the roundabout.
 	var gas_station := GAS_STATION_SCENE.instantiate() as Node3D
 	gas_station.name = "OriginalGasStation_KingOfEgypt"
 	root_add_station(root, gas_station)
+	# Join the station entrance directly to the roundabout east-west road using matching city asphalt.
+	var station_access := MeshInstance3D.new()
+	station_access.name = "GasStationAccessRoad_SeamlessToRoundabout"
+	var station_access_mesh := BoxMesh.new()
+	station_access_mesh.size = Vector3(24.0, 0.08, 48.0)
+	station_access.mesh = station_access_mesh
+	station_access.material_override = _get_source_material(_find_named_mesh(root, "Streets (tile layer) - Asphalt"))
+	station_access.position = Vector3(105.0, 0.015, ROUNDABOUT_Z - 36.0)
+	root.add_child(station_access)
 
 	# A marked parking area and two modest service shops on the opposite side.
 	_add_box(root, "PublicParkingLot", Vector3(250.0, -0.02, ROUNDABOUT_Z), Vector3(112.0, 0.12, 104.0), asphalt)
