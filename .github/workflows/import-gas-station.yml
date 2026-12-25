@@ -1,6 +1,9 @@
 name: Import Gas Station From KING OF EGYPT CITY
 
 on:
+  push:
+    branches:
+      - feature/import-gas-station-from-king-egypt
   workflow_dispatch:
 
 permissions:
