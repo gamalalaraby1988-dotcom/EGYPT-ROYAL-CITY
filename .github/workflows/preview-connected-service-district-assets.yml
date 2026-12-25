@@ -1,0 +1,131 @@
+name: Preview Connected Service District Assets
+
+on:
+  push:
+    branches:
+      - preview/connected-service-district-assets
+    paths:
+      - .github/workflows/preview-connected-service-district-assets.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-independent-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download the free assembled town sample
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p preview/source preview/render
+          python -m pip install --quiet requests beautifulsoup4
+          python - <<'PY'
+          import re, requests, sys
+          from bs4 import BeautifulSoup
+          page = "https://alstory-studio.itch.io/algriffin-urban-district-free"
+          s = requests.Session()
+          r = s.get(page, timeout=45)
+          r.raise_for_status()
+          soup = BeautifulSoup(r.text, "html.parser")
+          candidates = []
+          for a in soup.select("a[href]"):
+              href = a.get("href", "")
+              if "/file/" in href or "/download/" in href:
+                  candidates.append(requests.compat.urljoin(page, href))
+          for form in soup.select("form"):
+              action = form.get("action", "")
+              if "download" in action:
+                  data = {i.get("name"): i.get("value", "") for i in form.select("input[name]")}
+                  try:
+                      q = s.post(requests.compat.urljoin(page, action), data=data, allow_redirects=True, timeout=60)
+                      if q.ok and q.content[:2] == b"PK":
+                          open("preview/source/Algriffin_Urban_District_Free_Sample.zip","wb").write(q.content)
+                          break
+                  except Exception:
+                      pass
+          else:
+              for url in candidates:
+                  try:
+                      q = s.get(url, allow_redirects=True, timeout=90)
+                      if q.ok and q.content[:2] == b"PK":
+                          open("preview/source/Algriffin_Urban_District_Free_Sample.zip","wb").write(q.content)
+                          break
+                  except Exception:
+                      pass
+          import os
+          target = "preview/source/Algriffin_Urban_District_Free_Sample.zip"
+          if not os.path.exists(target):
+              open("preview/source/download-diagnostics.txt","w").write(
+                  "Page status: %s\\nCandidate links: %s\\nPage title: %s\\n" %
+                  (r.status_code, candidates, soup.title.get_text(" ",strip=True) if soup.title else "none"))
+              sys.exit("Could not resolve the itch.io download automatically; diagnostics retained.")
+          print("Downloaded bytes:", os.path.getsize(target))
+          PY
+      - name: Extract and inventory model files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import zipfile, pathlib
+          z=zipfile.ZipFile("preview/source/Algriffin_Urban_District_Free_Sample.zip")
+          z.extractall("preview/source/extracted")
+          files=sorted(str(p) for p in pathlib.Path("preview/source/extracted").rglob("*") if p.is_file())
+          pathlib.Path("preview/ASSET_INVENTORY.txt").write_text("\\n".join(files)+"\\n")
+          print("\\n".join(files))
+          glbs=list(pathlib.Path("preview/source/extracted").rglob("*.glb"))
+          if not glbs: raise SystemExit("No GLB found in downloaded sample.")
+          pathlib.Path("preview/selected-glb.txt").write_text(str(glbs[0]))
+          PY
+      - name: Install Blender for a real asset preview
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+      - name: Render assembled district preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          MODEL="$(cat preview/selected-glb.txt)"
+          cat > preview/render/render.py <<'PY'
+          import bpy, sys, math
+          from mathutils import Vector
+          argv=sys.argv[sys.argv.index("--")+1:]
+          model=argv[0]; out=argv[1]
+          bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
+          bpy.ops.import_scene.gltf(filepath=model)
+          objs=[o for o in bpy.context.scene.objects if o.type=="MESH"]
+          if not objs: raise SystemExit("Imported GLB contains no mesh objects.")
+          pts=[]
+          for o in objs:
+              for c in o.bound_box: pts.append(o.matrix_world @ Vector(c))
+          lo=Vector((min(p.x for p in pts),min(p.y for p in pts),min(p.z for p in pts)))
+          hi=Vector((max(p.x for p in pts),max(p.y for p in pts),max(p.z for p in pts)))
+          center=(lo+hi)/2
+          span=max(hi.x-lo.x,hi.y-lo.y,hi.z-lo.z)
+          scene=bpy.context.scene
+          scene.render.engine="BLENDER_EEVEE_NEXT"
+          scene.render.resolution_x=1600; scene.render.resolution_y=1200; scene.render.resolution_percentage=100
+          scene.render.image_settings.file_format="PNG"; scene.render.filepath=out
+          scene.world.color=(0.18,0.18,0.18)
+          bpy.ops.object.light_add(type="AREA", location=center+Vector((span*.5,-span*.6,span*1.1)))
+          key=bpy.context.object; key.data.energy=span*span*2.5; key.data.shape="DISK"; key.data.size=span*.8
+          bpy.ops.object.camera_add(location=center+Vector((span*.95,-span*1.1,span*1.0)))
+          cam=bpy.context.object
+          direction=center-cam.location
+          cam.rotation_euler=direction.to_track_quat("-Z","Y").to_euler()
+          cam.data.type="ORTHO"; cam.data.ortho_scale=span*1.65
+          scene.camera=cam
+          scene.render.image_settings.color_mode="RGBA"
+          bpy.ops.render.render(write_still=True)
+          print("Bounds:", tuple(lo), tuple(hi), "Objects:",len(objs))
+          PY
+          blender -b --python preview/render/render.py -- "$MODEL" preview/render/connected-district.png
+      - name: Keep preview package and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: connected-service-district-preview
+          path: preview/
+          if-no-files-found: warn
