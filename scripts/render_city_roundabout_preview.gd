@@ -31,14 +31,14 @@ func _render() -> void:
 	# Reuse the same imported city scene behind the roundabout.
 	var district_back := CITY_SCENE.instantiate() as Node3D
 	district_back.name = "DowntownDistrict360_Back"
-	district_back.position = Vector3(0.0, 0.0, -520.0)
+	district_back.position = Vector3(0.0, 0.0, -600.0)
 	root.add_child(district_back)
 
 	# Put the roundabout in the centered gap behind the first city.
 	var roundabout := ROUNDABOUT_SCENE.instantiate() as Node3D
 	roundabout.name = "CentralRoundaboutPreview"
 	# Enlarge the 35 m source model so the plaza reads clearly between the 360 m city tiles.
-	roundabout.scale = Vector3(4.0, 1.0, 4.0)
+	roundabout.scale = Vector3(6.0, 1.0, 6.0)
 	root.add_child(roundabout)
 
 	# Imported GLBs can have geometry far away from their root origin.
@@ -61,7 +61,7 @@ func _render() -> void:
 		return
 	roundabout.position -= Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)
 	roundabout.position.y = 0.04
-	roundabout.position.z = -260.0
+	roundabout.position.z = -300.0
 	print("CENTRAL_ROUNDABOUT_BOUNDS=", bounds)
 
 	# Short asphalt connectors close the gaps between each city tile
@@ -69,7 +69,7 @@ func _render() -> void:
 	var connector_material := StandardMaterial3D.new()
 	connector_material.albedo_color = Color(0.105, 0.115, 0.125)
 	connector_material.roughness = 0.94
-	for connector_z in [-205.0, -315.0]:
+	for connector_z in [-225.0, -375.0]:
 		var connector_mesh := BoxMesh.new()
 		connector_mesh.size = Vector3(24.0, 0.08, 28.0)
 		var connector := MeshInstance3D.new()
@@ -120,12 +120,12 @@ func _render() -> void:
 	root.add_child(sun)
 
 	var camera := Camera3D.new()
-	camera.position = Vector3(0.0, 1240.0, -260.0)
-	camera.fov = 62.0
+	camera.position = Vector3(0.0, 1240.0, -300.0)
+	camera.fov = 42.0
 	camera.far = 2600.0
 	camera.current = true
 	root.add_child(camera)
-	camera.look_at(Vector3(0.0, 0.0, -260.0), Vector3.FORWARD)
+	camera.look_at(Vector3(0.0, 0.0, -300.0), Vector3.FORWARD)
 
 	await process_frame
 	await process_frame
