@@ -63,6 +63,13 @@ road_specs = [
     ("Hospital access", (-142, -111, 0.02), (18, 80, 0.22)),
     ("Fuel access", (132, -122, 0.02), (18, 58, 0.22)),
 ]
+# Internal collector roads connect the service blocks to the perimeter ring.
+road_specs.extend([
+    ("South internal connector", (0, -62, 0.02), (398, 14, 0.22)),
+    ("North internal connector", (0, 104, 0.02), (398, 14, 0.22)),
+    ("West internal connector", (-96, 0, 0.02), (14, 270, 0.22)),
+    ("East internal connector", (96, 0, 0.02), (14, 270, 0.22)),
+])
 for name, loc, dims in road_specs:
     box(name, loc, dims, asphalt_mat, 0.08)
 
@@ -72,6 +79,14 @@ for x in range(-220, 221, 24):
 for y in range(-130, 132, 24):
     box("West road centre dash", (-207, y, 0.145), (0.22, 10, 0.025), line_mat)
     box("East road centre dash", (207, y, 0.145), (0.22, 10, 0.025), line_mat)
+
+# Mark the new connected internal roads; keep the boulevard free of a raised median.
+for x in range(-190, 191, 24):
+    box("South connector centre dash", (x, -62, 0.145), (10, 0.22, 0.025), line_mat)
+    box("North connector centre dash", (x, 104, 0.145), (10, 0.22, 0.025), line_mat)
+for y in range(-125, 126, 24):
+    box("West internal centre dash", (-96, y, 0.145), (0.22, 8, 0.025), line_mat)
+    box("East internal centre dash", (96, y, 0.145), (0.22, 8, 0.025), line_mat)
 
 def import_scaled(filename, label, target_xy, target_height, yaw=0.0):
     path = os.path.join(ASSET_DIR, filename)
