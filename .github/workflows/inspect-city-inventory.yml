@@ -1,0 +1,103 @@
+name: Inspect City Object Inventory
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/inspect-city-inventory.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository and download city GLB from LFS
+        uses: actions/checkout@v4
+        with:
+          ref: feature/godot-compatible-ocean
+          lfs: true
+
+      - name: Inspect GLB object names and hierarchy
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, struct, os, re
+          path = "assets/models/city/downtown_district.glb"
+          size = os.path.getsize(path)
+          with open(path, "rb") as f:
+              magic, version, declared = struct.unpack("<4sII", f.read(12))
+              if magic != b"glTF" or version != 2 or declared != size:
+                  raise SystemExit("ERROR: invalid GLB header or incomplete LFS download")
+              doc = None
+              while f.tell() < size:
+                  length, kind = struct.unpack("<II", f.read(8))
+                  data = f.read(length)
+                  if len(data) != length:
+                      raise SystemExit("ERROR: truncated GLB chunk")
+                  if kind == 0x4E4F534A:
+                      doc = json.loads(data.decode("utf-8").rstrip(" \\t\\r\\n\\0"))
+          if doc is None:
+              raise SystemExit("ERROR: GLB JSON chunk missing")
+
+          nodes = doc.get("nodes", [])
+          meshes = doc.get("meshes", [])
+          materials = doc.get("materials", [])
+          terms = {
+              "cars_vehicles": r"car|vehicle|automobile|sedan|suv|truck|bus|taxi|van|السيار|عرب",
+              "seats_benches": r"seat|bench|chair|sofa|stool|مقعد|كرسي|كنب",
+              "parking": r"parking|garage|car.?park|موقف|جراج",
+              "fuel_station": r"gas.?station|fuel|petrol|pump|محط|وقود|بنزين",
+              "buildings": r"building|house|tower|shop|store|mall|hotel|مبنى|عمارة|محل",
+              "street_props": r"lamp|light|sign|tree|plant|fence|barrier|pole|street|road|عمود|إنارة|شجر|لافتة"
+          }
+          def names(items):
+              return [str(x.get("name", f"(unnamed #{i})")) for i,x in enumerate(items)]
+          node_names = names(nodes)
+          mesh_names = names(meshes)
+          material_names = names(materials)
+          combined = [("node", x) for x in node_names] + [("mesh", x) for x in mesh_names] + [("material", x) for x in material_names]
+          report = []
+          report += [f"FILE: {path}", f"SIZE_BYTES: {size}", f"SCENES: {len(doc.get('scenes', []))}", f"NODES: {len(nodes)}", f"MESHES: {len(meshes)}", f"MATERIALS: {len(materials)}", f"TEXTURES: {len(doc.get('textures', []))}", ""]
+          for label, pattern in terms.items():
+              hits = [(kind, name) for kind,name in combined if re.search(pattern, name, re.I)]
+              report.append(f"[{label}] matches={len(hits)}")
+              report.extend(f"  {kind}: {name}" for kind,name in hits)
+              if not hits:
+                  report.append("  (no name matches; this does NOT prove the object is absent)")
+              report.append("")
+          report.append("[ALL NODE NAMES]")
+          report.extend(f"  {i}: {name}" for i,name in enumerate(node_names))
+          report.append("")
+          report.append("[ALL MESH NAMES]")
+          report.extend(f"  {i}: {name}" for i,name in enumerate(mesh_names))
+          report.append("")
+          report.append("[ALL MATERIAL NAMES]")
+          report.extend(f"  {i}: {name}" for i,name in enumerate(material_names))
+          text = "\\n".join(report) + "\\n"
+          os.makedirs("city-inventory", exist_ok=True)
+          with open("city-inventory/report.txt", "w", encoding="utf-8") as f:
+              f.write(text)
+          with open("city-inventory/summary.json", "w", encoding="utf-8") as f:
+              json.dump({
+                  "file_size_bytes": size,
+                  "scenes": len(doc.get("scenes", [])),
+                  "nodes": len(nodes),
+                  "meshes": len(meshes),
+                  "materials": len(materials),
+                  "matches": {label: [ {"type": kind, "name": name} for kind,name in combined if re.search(pattern, name, re.I)] for label,pattern in terms.items()},
+                  "node_names": node_names,
+                  "mesh_names": mesh_names,
+                  "material_names": material_names
+              }, f, ensure_ascii=False, indent=2)
+          print(text)
+          PY
+
+      - name: Upload inventory report
+        uses: actions/upload-artifact@v4
+        with:
+          name: egypt-royal-city-object-inventory
+          path: city-inventory/
+          if-no-files-found: error
+          retention-days: 14
