@@ -160,7 +160,7 @@ func _render() -> void:
 
 	var roundabout := ROUNDABOUT_SCENE.instantiate() as Node3D
 	roundabout.name = "CentralRoundaboutPreview"
-	roundabout.scale = Vector3(4.0, 1.0, 4.0)
+	roundabout.scale = Vector3(3.2, 1.0, 3.2)
 	root.add_child(roundabout)
 
 	var bounds := AABB()
