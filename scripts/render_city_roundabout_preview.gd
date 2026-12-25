@@ -38,7 +38,7 @@ func _render() -> void:
 	var roundabout := ROUNDABOUT_SCENE.instantiate() as Node3D
 	roundabout.name = "CentralRoundaboutPreview"
 	# Enlarge the 35 m source model so the plaza reads clearly between the 360 m city tiles.
-	roundabout.scale = Vector3(2.6, 1.0, 2.6)
+	roundabout.scale = Vector3(4.0, 1.0, 4.0)
 	root.add_child(roundabout)
 
 	# Imported GLBs can have geometry far away from their root origin.
