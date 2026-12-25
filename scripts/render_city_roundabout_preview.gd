@@ -222,7 +222,7 @@ func _render() -> void:
 		road_surface.size = Vector3(24.0, 0.08, 104.0)
 		connector.mesh = road_surface
 		connector.material_override = asphalt_material
-		connector.position = Vector3(0.0, 0.015, connector_z + (connector_z < ROUNDABOUT_Z ? 15.0 : -15.0))
+		connector.position = Vector3(0.0, 0.015, connector_z + (15.0 if connector_z < ROUNDABOUT_Z else -15.0))
 		root.add_child(connector)
 		if white_material != null:
 			for edge_x in [-11.55, 11.55]:
