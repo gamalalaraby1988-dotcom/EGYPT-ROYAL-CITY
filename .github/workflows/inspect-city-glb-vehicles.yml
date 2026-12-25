@@ -1,0 +1,85 @@
+name: Inspect city GLB vehicle contents
+
+on:
+  push:
+    branches:
+      - tools/inspect-city-glb-vehicles
+    paths:
+      - .github/workflows/inspect-city-glb-vehicles.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository and Git LFS assets
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Inspect GLB scene names
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, pathlib, re, struct, sys
+          p = pathlib.Path("assets/models/city/downtown_district.glb")
+          if not p.exists():
+              raise SystemExit(f"ERROR: missing file: {p}")
+          data = p.read_bytes()
+          print(f"FILE: {p}")
+          print(f"BYTES: {len(data)}")
+          if len(data) < 20:
+              raise SystemExit("ERROR: file too small to be a GLB")
+          magic, version, total = struct.unpack_from("<4sII", data, 0)
+          print(f"GLB_MAGIC: {magic!r}")
+          print(f"GLB_VERSION: {version}")
+          print(f"GLB_DECLARED_LENGTH: {total}")
+          if magic != b"glTF" or version != 2 or total != len(data):
+              raise SystemExit("ERROR: invalid GLB header or length mismatch")
+          offset = 12
+          doc = None
+          while offset + 8 <= len(data):
+              size, kind = struct.unpack_from("<I4s", data, offset)
+              offset += 8
+              chunk = data[offset:offset+size]
+              offset += size
+              if kind == b"JSON":
+                  doc = json.loads(chunk.decode("utf-8").rstrip(" \\0"))
+                  break
+          if doc is None:
+              raise SystemExit("ERROR: GLB JSON chunk not found")
+          names = []
+          for group in ("nodes", "meshes", "materials", "animations"):
+              for item in doc.get(group, []):
+                  if item.get("name"):
+                      names.append((group, item["name"]))
+          print(f"SCENE_NODE_COUNT: {len(doc.get('nodes', []))}")
+          print(f"MESH_COUNT: {len(doc.get('meshes', []))}")
+          print(f"NAME_COUNT: {len(names)}")
+          print("\\nALL NAMED OBJECTS:")
+          for group, name in names:
+              print(f"[{group}] {name}")
+          rx = re.compile(r"car|vehicle|auto|truck|bus|taxi|van|sedan|traffic|parking", re.I)
+          hits = [(g,n) for g,n in names if rx.search(n)]
+          print("\\nVEHICLE/PARKING NAME MATCHES:")
+          if hits:
+              for group, name in hits:
+                  print(f"[{group}] {name}")
+          else:
+              print("NO MATCHING NAMES FOUND")
+          pathlib.Path("glb-inspection-report.txt").write_text(
+              f"File: {p}\\nBytes: {len(data)}\\nGLB version: {version}\\n"
+              f"Nodes: {len(doc.get('nodes', []))}\\nMeshes: {len(doc.get('meshes', []))}\\n"
+              + "\\n".join(f"[{g}] {n}" for g,n in names)
+              + "\\n\\nMatches:\\n"
+              + ("\\n".join(f"[{g}] {n}" for g,n in hits) if hits else "No matching names found")
+              + "\\n"
+          )
+          PY
+      - name: Upload inspection report
+        uses: actions/upload-artifact@v4
+        with:
+          name: city-glb-inspection-report
+          path: glb-inspection-report.txt
