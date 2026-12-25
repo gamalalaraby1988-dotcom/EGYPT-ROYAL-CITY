@@ -1,0 +1,61 @@
+name: Build Realistic Royal Service District Preview
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/build_royal_service_district_preview.py"
+      - ".github/workflows/build-royal-service-district-preview.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout isolated preview branch
+        uses: actions/checkout@v4
+        with:
+          ref: preview/realistic-royal-service-district
+          lfs: false
+
+      - name: Install Blender and headless rendering libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1 libgl1-mesa-dri libegl-mesa0 libglib2.0-0
+
+      - name: Download free CC0 GLB models
+        shell: bash
+        run: |
+          mkdir -p preview_assets preview
+          curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/royal-palace.glb" -o preview_assets/royal-palace.glb
+          curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/hospital-building.glb" -o preview_assets/hospital-building.glb
+          curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/modern-gas-station.glb" -o preview_assets/modern-gas-station.glb
+          curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/modern-office-building.glb" -o preview_assets/modern-office-building.glb
+          curl -fL --retry 3 --retry-delay 2 "https://mint.gg/free-3d-models/download/supermarket-building.glb" -o preview_assets/supermarket-building.glb
+          python3 - <<'PY'
+          from pathlib import Path
+          files = sorted(Path("preview_assets").glob("*.glb"))
+          if len(files) != 5:
+              raise SystemExit(f"Expected 5 GLB files, found {len(files)}")
+          for path in files:
+              data = path.read_bytes()
+              if len(data) < 1024 or data[:4] != b"glTF":
+                  raise SystemExit(f"Invalid GLB download: {path} ({len(data)} bytes, header={data[:16]!r})")
+              print(f"VALID_GL B {path.name}: {len(data):,} bytes")
+          PY
+
+      - name: Render independent district proposal
+        run: blender --background --threads 4 --python scripts/build_royal_service_district_preview.py
+
+      - name: Upload rendered preview and source models
+        uses: actions/upload-artifact@v4
+        with:
+          name: egypt-royal-city-realistic-service-district-preview
+          path: |
+            preview/
+            preview_assets/
+          if-no-files-found: error
+          retention-days: 14
