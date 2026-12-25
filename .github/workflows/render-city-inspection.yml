@@ -50,7 +50,7 @@ jobs:
           size = hi - lo
           span = max(size.x, size.y, size.z, 1.0)
           scene = bpy.context.scene
-          scene.render.engine = 'BLENDER_EEVEE_NEXT'
+          scene.render.engine = 'BLENDER_EEVEE' if 'BLENDER_EEVEE' in scene.render.bl_rna.properties['engine'].enum_items else 'BLENDER_WORKBENCH'
           scene.render.resolution_x = 1600
           scene.render.resolution_y = 1200
           scene.render.resolution_percentage = 100
