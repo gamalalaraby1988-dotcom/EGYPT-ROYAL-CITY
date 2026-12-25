@@ -160,7 +160,7 @@ func _render() -> void:
 
 	var roundabout := ROUNDABOUT_SCENE.instantiate() as Node3D
 	roundabout.name = "CentralRoundaboutPreview"
-	roundabout.scale = Vector3(6.0, 1.0, 6.0)
+	roundabout.scale = Vector3(4.0, 1.0, 4.0)
 	root.add_child(roundabout)
 
 	var bounds := AABB()
@@ -195,11 +195,11 @@ func _render() -> void:
 		push_error("Could not find original city asphalt material")
 		quit(3)
 		return
-	for connector_z in [-166.5, -403.5]:
+	for connector_z in [-190.0, -380.0]:
 		var connector := MeshInstance3D.new()
 		connector.name = "OriginalStyleRoadConnector"
 		var road_surface := BoxMesh.new()
-		road_surface.size = Vector3(24.0, 0.08, 32.0)
+		road_surface.size = Vector3(24.0, 0.08, 74.0)
 		connector.mesh = road_surface
 		connector.material_override = asphalt_material
 		connector.position = Vector3(0.0, 0.015, connector_z)
@@ -209,7 +209,7 @@ func _render() -> void:
 				var edge := MeshInstance3D.new()
 				edge.name = "OriginalWhiteRoadEdge"
 				var edge_mesh := BoxMesh.new()
-				edge_mesh.size = Vector3(0.16, 0.025, 31.6)
+				edge_mesh.size = Vector3(0.16, 0.025, 73.6)
 				edge.mesh = edge_mesh
 				edge.material_override = white_material
 				edge.position = Vector3(edge_x, 0.067, connector_z)
@@ -219,10 +219,10 @@ func _render() -> void:
 				var dash := MeshInstance3D.new()
 				dash.name = "OriginalYellowCenterDash"
 				var dash_mesh := BoxMesh.new()
-				dash_mesh.size = Vector3(0.14, 0.025, 2.4)
+				dash_mesh.size = Vector3(0.14, 0.025, 2.8)
 				dash.mesh = dash_mesh
 				dash.material_override = yellow_material
-				dash.position = Vector3(0.0, 0.068, connector_z - 12.0 + float(dash_index) * 6.0)
+				dash.position = Vector3(0.0, 0.068, connector_z - 28.0 + float(dash_index) * 14.0)
 				root.add_child(dash)
 
 	_add_service_areas(root)
