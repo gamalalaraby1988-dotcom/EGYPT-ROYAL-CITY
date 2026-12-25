@@ -37,6 +37,8 @@ func _render() -> void:
 	# Put the roundabout in the centered gap behind the first city.
 	var roundabout := ROUNDABOUT_SCENE.instantiate() as Node3D
 	roundabout.name = "CentralRoundaboutPreview"
+	# Enlarge the 35 m source model so the plaza reads clearly between the 360 m city tiles.
+	roundabout.scale = Vector3(1.7, 1.0, 1.7)
 	root.add_child(roundabout)
 
 	# Imported GLBs can have geometry far away from their root origin.
@@ -67,9 +69,9 @@ func _render() -> void:
 	var connector_material := StandardMaterial3D.new()
 	connector_material.albedo_color = Color(0.105, 0.115, 0.125)
 	connector_material.roughness = 0.94
-	for connector_z in [-186.0, -274.0]:
+	for connector_z in [-190.0, -270.0]:
 		var connector_mesh := BoxMesh.new()
-		connector_mesh.size = Vector3(11.8, 0.08, 12.0)
+		connector_mesh.size = Vector3(18.0, 0.08, 20.0)
 		var connector := MeshInstance3D.new()
 		connector.name = "RoundaboutRoadConnector"
 		connector.mesh = connector_mesh
