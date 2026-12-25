@@ -69,13 +69,18 @@ jobs:
           # Wide simple ground pad to frame the preview; the city kit road remains the central continuous spine.
           bpy.ops.mesh.primitive_plane_add(size=150, location=(0,0,-0.18))
           ground=bpy.context.object; ground.name="Preview ground"
-          mat=bpy.data.materials.new("neutral preview ground"); mat.diffuse_color=(0.22,0.27,0.22,1); ground.data.materials.append(mat)
+          mat=bpy.data.materials.new("neutral preview ground"); mat.use_nodes=True
+          mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value=(0.28,0.32,0.28,1)
+          mat.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value=0.95
+          ground.data.materials.append(mat)
           # One continuous asphalt boulevard with a single yellow centre dash line, matching the main city's road language.
           def slab(name, dims, loc, color):
               bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
               o=bpy.context.object; o.name=name; o.dimensions=dims
               bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-              m=bpy.data.materials.new(name+" material"); m.diffuse_color=(*color,1); m.roughness=0.92
+              m=bpy.data.materials.new(name+" material"); m.use_nodes=True
+              bs=m.node_tree.nodes["Principled BSDF"]; bs.inputs["Base Color"].default_value=(*color,1)
+              bs.inputs["Roughness"].default_value=0.92
               o.data.materials.append(m); return o
           slab("Continuous asphalt boulevard",(100,8,0.18),(0,0,0.02),(0.12,0.14,0.16))
           slab("North sidewalk",(100,2,0.22),(0,5,0.04),(0.55,0.55,0.52))
