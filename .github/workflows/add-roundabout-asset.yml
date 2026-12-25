@@ -1,0 +1,73 @@
+name: Add Grab3D Roundabout GLB to LFS
+
+on:
+  push:
+    branches:
+      - feature/add-roundabout-glb-asset
+    paths:
+      - .github/workflows/add-roundabout-asset.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - .github/workflows/add-roundabout-asset.yml
+
+permissions:
+  contents: write
+
+jobs:
+  download-and-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout asset branch
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: true
+
+      - name: Download and validate full CC0 roundabout GLB
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/models/roundabout
+          curl --fail --location --retry 3 --retry-delay 2 \
+            -A "Mozilla/5.0" \
+            -e "https://grab3d.com/models/city/roundabout/" \
+            "https://grab3d.com/dl/roundabout/roundabout-light.glb" \
+            --output assets/models/roundabout/roundabout.glb
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          p = Path("assets/models/roundabout/roundabout.glb")
+          data = p.read_bytes()
+          if len(data) < 2_000_000:
+              raise SystemExit(f"Download too small ({len(data)} bytes); refusing HTML/error placeholder")
+          if data[:4] != b"glTF":
+              raise SystemExit("Downloaded file is not a GLB")
+          version = int.from_bytes(data[4:8], "little")
+          declared_length = int.from_bytes(data[8:12], "little")
+          if version != 2 or declared_length != len(data):
+              raise SystemExit(f"Invalid GLB header: version={version}, declared={declared_length}, actual={len(data)}")
+          chunk_length = int.from_bytes(data[12:16], "little")
+          if data[16:20] != b"JSON" or 20 + chunk_length > len(data):
+              raise SystemExit("GLB JSON chunk is missing or invalid")
+          doc = json.loads(data[20:20 + chunk_length].decode("utf-8"))
+          counts = {k: len(doc.get(k, [])) for k in ("scenes", "nodes", "meshes", "materials", "textures", "images", "accessors")}
+          print(f"Validated real GLB v{version}: {len(data)} bytes; {counts}")
+          if counts["meshes"] < 1 or counts["nodes"] < 1:
+              raise SystemExit("GLB contains no usable mesh/nodes")
+          PY
+
+      - name: Store model with Git LFS
+        shell: bash
+        run: |
+          set -euo pipefail
+          git lfs install
+          git lfs track "assets/models/roundabout/roundabout.glb"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .gitattributes assets/models/roundabout/roundabout.glb
+          git commit -m "Replace blocked roundabout with verified Grab3D model"
+          git fetch origin feature/add-roundabout-glb-asset
+          git rebase origin/feature/add-roundabout-glb-asset
+          git push origin HEAD:feature/add-roundabout-glb-asset

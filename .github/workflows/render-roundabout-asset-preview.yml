@@ -1,0 +1,77 @@
+name: Render Roundabout Asset Preview
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/render_roundabout_asset_preview.gd"
+      - ".github/workflows/render-roundabout-asset-preview.yml"
+      - "assets/models/roundabout/roundabout.glb"
+  push:
+    branches: [feature/add-roundabout-glb-asset]
+    paths:
+      - "scripts/render_roundabout_asset_preview.gd"
+      - ".github/workflows/render-roundabout-asset-preview.yml"
+      - "assets/models/roundabout/roundabout.glb"
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout without downloading all LFS assets
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Download only the roundabout model
+        run: |
+          set -euo pipefail
+          git lfs install
+          git lfs pull --include="assets/models/roundabout/roundabout.glb"
+          test "$(head -c 4 assets/models/roundabout/roundabout.glb)" = "glTF"
+          ls -lh assets/models/roundabout/roundabout.glb
+
+      - name: Install Godot and software renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0
+          wget -q https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -O /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
+          sudo ln -sf /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+
+      - name: Build minimal isolated preview project
+        run: |
+          set -euo pipefail
+          P=/tmp/roundabout-preview
+          mkdir -p "$P/scripts" "$P/assets/models/roundabout"
+          cp project.godot "$P/project.godot"
+          cp scripts/render_roundabout_asset_preview.gd "$P/scripts/"
+          cp assets/models/roundabout/roundabout.glb "$P/assets/models/roundabout/"
+
+      - name: Import only roundabout and render preview
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          set -euo pipefail
+          P=/tmp/roundabout-preview
+          timeout 180s godot --headless --path "$P" --editor --import --quit
+          timeout 90s xvfb-run -a godot --path "$P" --rendering-method gl_compatibility --script res://scripts/render_roundabout_asset_preview.gd
+          test -s "$P/roundabout_asset_preview.png"
+          mkdir -p preview
+          cp "$P/roundabout_asset_preview.png" preview/roundabout_asset_preview.png
+          cp assets/models/roundabout/roundabout.glb preview/roundabout.glb
+
+      - name: Upload visual preview and model
+        uses: actions/upload-artifact@v4
+        with:
+          name: roundabout-asset-visual-preview
+          path: |
+            preview/roundabout_asset_preview.png
+            preview/roundabout.glb
+          if-no-files-found: error
+          retention-days: 14
