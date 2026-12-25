@@ -116,6 +116,7 @@ placements = []
 # The selected palace remains the visual centre of the district.
 placements.append(import_scaled("royal-palace.glb", "Royal_Palace", (0, 38), 50.0, 0.0))
 placements.append(import_scaled("hospital-building.glb", "City_Hospital", (-145, -34), 34.0, math.radians(90)))
+placements.append(import_scaled("hotel-building.glb", "Royal_VIP_Hotel", (-120, -110), 38.0, math.radians(90)))
 placements.append(import_scaled("modern-gas-station.glb", "Modern_Fuel_Station", (133, -101), 16.0, 0.0))
 placements.append(import_scaled("modern-office-building.glb", "Luxury_Office_West", (-115, 105), 29.0, math.radians(90)))
 placements.append(import_scaled("modern-office-building.glb", "Luxury_Office_East", (76, 132), 29.0, math.radians(-90)))
