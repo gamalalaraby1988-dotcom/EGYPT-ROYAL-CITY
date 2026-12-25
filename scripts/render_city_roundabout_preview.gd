@@ -195,6 +195,26 @@ func _render() -> void:
 		push_error("Could not find original city asphalt material")
 		quit(3)
 		return
+
+	# Match only the roundabout's asphalt/road surfaces to the imported city's asphalt material.
+	var matched_roundabout_asphalt := 0
+	for roundabout_node in roundabout.find_children("*", "MeshInstance3D", true, false):
+		var road_mesh_node := roundabout_node as MeshInstance3D
+		if road_mesh_node.mesh == null:
+			continue
+		var node_label := road_mesh_node.name.to_lower()
+		for surface_index in range(road_mesh_node.mesh.get_surface_count()):
+			var surface_material := road_mesh_node.get_surface_override_material(surface_index)
+			if surface_material == null:
+				surface_material = road_mesh_node.mesh.surface_get_material(surface_index)
+			var material_label := ""
+			if surface_material != null:
+				material_label = (surface_material.resource_name + " " + surface_material.resource_path).to_lower()
+			var is_asphalt_surface := node_label.contains("asphalt") or node_label.contains("road") or material_label.contains("asphalt") or material_label.contains("road")
+			if is_asphalt_surface:
+				road_mesh_node.set_surface_override_material(surface_index, asphalt_material)
+				matched_roundabout_asphalt += 1
+	print("ROUNDABOUT_CITY_ASPHALT_SURFACES=", matched_roundabout_asphalt)
 	for connector_z in [-190.0, -380.0]:
 		var connector := MeshInstance3D.new()
 		connector.name = "OriginalStyleRoadConnector"
