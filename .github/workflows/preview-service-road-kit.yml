@@ -80,14 +80,14 @@ jobs:
               key=building_keys[i%len(building_keys)]
               a=find(key)
               if a:
-                  add_asset(a,(-13,z,0),math.pi/2)
+                  add_asset(a,(z,-13,0),math.pi/2)
                   if i%2==0:
-                      add_asset(a,(13,z,0),-math.pi/2,0.92)
+                      add_asset(a,(z,13,0),-math.pi/2,0.92)
           # A dedicated parking forecourt sits beside the through-road; the canopy is placed over it.
           parking=find("Road Parking")
           if parking:
-              for z in [-28,-20,-12]:
-                  add_asset(parking,(24,z,0),0,1)
+              for x in [16,24,32]:
+                  add_asset(parking,(x,-24,0),0,1)
           a=find("Petrol Canopy")
           if a: add_asset(a,(24,-20,0),math.pi/2,1.0)
           a=find("Restaurant Terrace")
@@ -98,7 +98,7 @@ jobs:
               if a:
                   for x in xs:
                       for z in [-34,-18,-2,14,30,46]:
-                          add_asset(a,(x,z,0),0,1)
+                          add_asset(a,(z,x,0),0,1)
           # Camera and render.
           scene=bpy.context.scene; scene.render.engine="CYCLES"; scene.cycles.device="CPU"; scene.cycles.samples=8
           scene.render.resolution_x=1600; scene.render.resolution_y=1000; scene.render.resolution_percentage=65
