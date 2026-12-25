@@ -120,6 +120,13 @@ placements.append(import_scaled("modern-gas-station.glb", "Modern_Fuel_Station",
 placements.append(import_scaled("modern-office-building.glb", "Luxury_Office_West", (-115, 105), 29.0, math.radians(90)))
 placements.append(import_scaled("modern-office-building.glb", "Luxury_Office_East", (76, 132), 29.0, math.radians(-90)))
 placements.append(import_scaled("supermarket-building.glb", "Supermarket", (135, 77), 15.0, math.radians(90)))
+placements.append(import_scaled("modern-apartment-building.glb", "Royal_Residences_West", (-188, 82), 26.0, math.radians(90)))
+placements.append(import_scaled("modern-apartment-building.glb", "Royal_Residences_East", (188, 88), 26.0, math.radians(-90)))
+placements.append(import_scaled("modern-office-skyscraper.glb", "Business_Tower", (5, 145), 42.0, 0.0))
+placements.append(import_scaled("modern-police-station.glb", "Police_Station", (-70, -95), 18.0, math.radians(90)))
+placements.append(import_scaled("modern-school-building.glb", "Modern_School", (68, -70), 20.0, math.radians(-90)))
+placements.append(import_scaled("modern-shopping-mall.glb", "Shopping_Mall", (145, -5), 24.0, math.radians(90)))
+placements.append(import_scaled("modern-library-building.glb", "City_Library", (-190, -92), 17.0, math.radians(90)))
 
 # A few landscaped islands and parking pads to make the district legible.
 for name, loc, dims in [
@@ -127,6 +134,10 @@ for name, loc, dims in [
     ("Palace garden east", (92, 38, -0.02), (18, 58, 0.28)),
     ("Hospital parking pad", (-202, -28, -0.02), (42, 60, 0.28)),
     ("Retail parking pad", (135, 28, -0.02), (72, 24, 0.28)),
+    ("Mall parking pad", (145, -35, -0.02), (78, 28, 0.28)),
+    ("School green", (68, -45, -0.02), (58, 18, 0.28)),
+    ("Residential green west", (-188, 45, -0.02), (38, 20, 0.28)),
+    ("Residential green east", (188, 52, -0.02), (38, 20, 0.28)),
 ]:
     box(name, loc, dims, grass_mat if "garden" in name else paving_mat, 0.1)
 
