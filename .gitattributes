@@ -1,3 +1,4 @@
 *.glb filter=lfs diff=lfs merge=lfs -text
 *.rar filter=lfs diff=lfs merge=lfs -text
 assets/models/roundabout/roundabout.glb filter=lfs diff=lfs merge=lfs -text
+assets/models/gas_station/GLBGasStation.glb filter=lfs diff=lfs merge=lfs -text
