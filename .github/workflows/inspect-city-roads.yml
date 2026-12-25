@@ -1,0 +1,33 @@
+name: Inspect Imported City Road Meshes
+
+on:
+  push:
+    branches: [diagnostics/gltf-road-inventory]
+    paths:
+      - "scripts/inspect_glb_roads.py"
+      - "assets/models/city/downtown_district.glb"
+      - ".github/workflows/inspect-city-roads.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout city and LFS assets
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Verify city GLB and list road-like meshes
+        run: |
+          set -euo pipefail
+          test "$(head -c 4 assets/models/city/downtown_district.glb)" = "glTF"
+          python3 scripts/inspect_glb_roads.py
+      - name: Upload road inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: city-glb-road-inventory
+          path: city_road_candidates.txt
+          retention-days: 14
