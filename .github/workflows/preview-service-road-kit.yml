@@ -70,12 +70,23 @@ jobs:
           bpy.ops.mesh.primitive_plane_add(size=150, location=(0,0,-0.18))
           ground=bpy.context.object; ground.name="Preview ground"
           mat=bpy.data.materials.new("neutral preview ground"); mat.diffuse_color=(0.22,0.27,0.22,1); ground.data.materials.append(mat)
-          road=find("Road Straight")
-          if road:
-              for i in range(11): add_asset(road,(-40+i*8,0,0))
+          # One continuous asphalt boulevard with a single yellow centre dash line, matching the main city's road language.
+          def slab(name, dims, loc, color):
+              bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+              o=bpy.context.object; o.name=name; o.dimensions=dims
+              bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+              m=bpy.data.materials.new(name+" material"); m.diffuse_color=(*color,1); m.roughness=0.92
+              o.data.materials.append(m); return o
+          slab("Continuous asphalt boulevard",(100,8,0.18),(0,0,0.02),(0.12,0.14,0.16))
+          slab("North sidewalk",(100,2,0.22),(0,5,0.04),(0.55,0.55,0.52))
+          slab("South sidewalk",(100,2,0.22),(0,-5,0.04),(0.55,0.55,0.52))
+          for x in range(-46,47,8):
+              slab("Yellow centre dash",(4.2,0.16,0.035),(x,0,0.13),(0.95,0.72,0.12))
+          slab("North road edge line",(100,0.10,0.025),(0,3.75,0.13),(0.85,0.85,0.82))
+          slab("South road edge line",(100,0.10,0.025),(0,-3.75,0.13),(0.85,0.85,0.82))
           # Buildings alternate along both sides, keeping a clear frontage and access to the central road.
           building_keys=["Corner Cafe","Department Store","Supermarket","Town Hall","Fire Station","Clinic","Bus Depot"]
-          z_positions=[-32,-20,-8,8,20,32,44]
+          z_positions=[-36,-24,-12,0,12,24,36]
           for i,z in enumerate(z_positions):
               key=building_keys[i%len(building_keys)]
               a=find(key)
