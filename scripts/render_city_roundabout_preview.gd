@@ -98,6 +98,21 @@ func _add_service_areas(root: Node3D) -> void:
 	for x in [-296.0, -204.0, 204.0, 296.0]:
 		_add_box(root, "ServiceGreenIsland", Vector3(x, 0.12, ROUNDABOUT_Z + 45.0), Vector3(7.0, 0.25, 12.0), green)
 
+func _find_named_mesh(root: Node, exact_name: String) -> MeshInstance3D:
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh_node := node as MeshInstance3D
+		if mesh_node.name == exact_name:
+			return mesh_node
+	return null
+
+func _get_source_material(mesh_node: MeshInstance3D) -> Material:
+	if mesh_node == null or mesh_node.mesh == null or mesh_node.mesh.get_surface_count() == 0:
+		return null
+	var source_material := mesh_node.get_surface_override_material(0)
+	if source_material == null:
+		source_material = mesh_node.mesh.surface_get_material(0)
+	return source_material
+
 func _render() -> void:
 	var city_packed := load("res://scenes/main.tscn") as PackedScene
 	if city_packed == null:
@@ -169,16 +184,46 @@ func _render() -> void:
 	roundabout.position.z = ROUNDABOUT_Z
 	print("CENTRAL_ROUNDABOUT_BOUNDS=", bounds)
 
-	var connector_material := _make_material(Color(0.105, 0.115, 0.125), 0.94)
+	# Reuse the imported city's own asphalt and marking materials for the two road links.
+	var asphalt_source := _find_named_mesh(district, "Streets (tile layer) - Asphalt")
+	var white_source := _find_named_mesh(district, "Streets (tile layer) - Road markings, white")
+	var yellow_source := _find_named_mesh(district, "Streets (tile layer) - Road markings, yellow")
+	var asphalt_material := _get_source_material(asphalt_source)
+	var white_material := _get_source_material(white_source)
+	var yellow_material := _get_source_material(yellow_source)
+	if asphalt_material == null:
+		push_error("Could not find original city asphalt material")
+		quit(3)
+		return
 	for connector_z in [-166.5, -403.5]:
-		var connector_mesh := BoxMesh.new()
-		connector_mesh.size = Vector3(24.0, 0.08, 32.0)
 		var connector := MeshInstance3D.new()
-		connector.name = "RoundaboutRoadConnector"
-		connector.mesh = connector_mesh
-		connector.material_override = connector_material
+		connector.name = "OriginalStyleRoadConnector"
+		var road_surface := BoxMesh.new()
+		road_surface.size = Vector3(24.0, 0.08, 32.0)
+		connector.mesh = road_surface
+		connector.material_override = asphalt_material
 		connector.position = Vector3(0.0, 0.015, connector_z)
 		root.add_child(connector)
+		if white_material != null:
+			for edge_x in [-11.55, 11.55]:
+				var edge := MeshInstance3D.new()
+				edge.name = "OriginalWhiteRoadEdge"
+				var edge_mesh := BoxMesh.new()
+				edge_mesh.size = Vector3(0.16, 0.025, 31.6)
+				edge.mesh = edge_mesh
+				edge.material_override = white_material
+				edge.position = Vector3(edge_x, 0.067, connector_z)
+				root.add_child(edge)
+		if yellow_material != null:
+			for dash_index in range(5):
+				var dash := MeshInstance3D.new()
+				dash.name = "OriginalYellowCenterDash"
+				var dash_mesh := BoxMesh.new()
+				dash_mesh.size = Vector3(0.14, 0.025, 2.4)
+				dash.mesh = dash_mesh
+				dash.material_override = yellow_material
+				dash.position = Vector3(0.0, 0.068, connector_z - 12.0 + float(dash_index) * 6.0)
+				root.add_child(dash)
 
 	_add_service_areas(root)
 
