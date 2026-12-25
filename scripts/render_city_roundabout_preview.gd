@@ -69,9 +69,9 @@ func _render() -> void:
 	var connector_material := StandardMaterial3D.new()
 	connector_material.albedo_color = Color(0.105, 0.115, 0.125)
 	connector_material.roughness = 0.94
-	for connector_z in [-225.0, -375.0]:
+	for connector_z in [-187.0, -413.0]:
 		var connector_mesh := BoxMesh.new()
-		connector_mesh.size = Vector3(24.0, 0.08, 28.0)
+		connector_mesh.size = Vector3(24.0, 0.08, 32.0)
 		var connector := MeshInstance3D.new()
 		connector.name = "RoundaboutRoadConnector"
 		connector.mesh = connector_mesh
@@ -107,7 +107,7 @@ func _render() -> void:
 	env.background_color = Color(0.48, 0.62, 0.72)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.72, 0.76, 0.80)
-	env.ambient_light_energy = 0.8
+	env.ambient_light_energy = 0.48
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	var world := WorldEnvironment.new()
 	world.environment = env
@@ -115,7 +115,7 @@ func _render() -> void:
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42.0, -28.0, 0.0)
-	sun.light_energy = 0.85
+	sun.light_energy = 0.62
 	sun.shadow_enabled = true
 	root.add_child(sun)
 
