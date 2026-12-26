@@ -67,7 +67,7 @@ func _add_road_surface(root: Node3D, center_z: float, length: float) -> void:
 		var segment_length := maxf(0.0, half_gap - roundabout_clearance)
 		if segment_length < 5.0:
 			continue
-		var segment_center := center_z + direction * (roundabout_clearance + segment_length * 0.5)
+		var segment_center: float = center_z + direction * (roundabout_clearance + segment_length * 0.5)
 		for offset in range(0, int(segment_length), 16):
 			var dash := BoxMesh.new()
 			dash.size = Vector3(0.24, 0.025, 6.0)
