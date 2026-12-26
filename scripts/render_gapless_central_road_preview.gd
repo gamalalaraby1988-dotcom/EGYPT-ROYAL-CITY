@@ -6,7 +6,7 @@ const CITY_SCALE := 0.85
 const BACK_CITY_OFFSET := -570.0
 const ROAD_WIDTH := 120.0
 const ROAD_THICKNESS := 0.12
-const ROUNDABOUT_SCALE := 6.0
+const ROUNDABOUT_SCALE := 1.8
 
 func _initialize() -> void:
 	call_deferred("_render")
@@ -48,8 +48,8 @@ func _add_road_surface(root: Node3D, center_z: float, length: float) -> void:
 	# A wider asphalt apron under the roundabout uses the exact same material
 	# and overlaps the road surface, so no seam or exposed ground can appear.
 	var apron_mesh := CylinderMesh.new()
-	apron_mesh.top_radius = 88.0
-	apron_mesh.bottom_radius = 88.0
+	apron_mesh.top_radius = 30.0
+	apron_mesh.bottom_radius = 30.0
 	apron_mesh.height = ROAD_THICKNESS
 	apron_mesh.radial_segments = 96
 	var apron := MeshInstance3D.new()
@@ -62,7 +62,7 @@ func _add_road_surface(root: Node3D, center_z: float, length: float) -> void:
 	# Yellow center dashes stop before the roundabout and resume after it.
 	var yellow := _material(Color(1.0, 0.78, 0.08), 0.72)
 	var half_gap := length * 0.5
-	var roundabout_clearance := 92.0
+	var roundabout_clearance := 34.0
 	for direction in [-1.0, 1.0]:
 		var segment_length := maxf(0.0, half_gap - roundabout_clearance)
 		if segment_length < 5.0:
