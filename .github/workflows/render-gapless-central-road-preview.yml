@@ -10,6 +10,15 @@ on:
       - "assets/models/city/downtown_district.glb"
       - "scenes/main.tscn"
       - "scripts/main.gd"
+  pull_request:
+    branches: [feature/godot-compatible-ocean]
+    paths:
+      - "scripts/render_gapless_central_road_preview.gd"
+      - ".github/workflows/render-gapless-central-road-preview.yml"
+      - "assets/models/roundabout/roundabout.glb"
+      - "assets/models/city/downtown_district.glb"
+      - "scenes/main.tscn"
+      - "scripts/main.gd"
 
 permissions:
   contents: read
